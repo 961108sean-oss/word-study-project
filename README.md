@@ -4,4 +4,4 @@
 
 網站從 `main` 分支根目錄發布。離線教材、題庫及其來源說明隨網站提供。課程版另用 Apps Script 連接 Google 試算表，提供評分、弱點複習、學習統計和單字交換。
 
-`course-backend` 收錄三個 Apps Script 頁面和後端。部署至自己的試算表後，可翻卡自評 1～5 分、只練 1～2 分的單字，以及在統計頁清除評分。Words 保存單字，Familiarity 保存評分和練習次數。單字交換支援 JSON 備份和 TSV。
+`course-backend` 收錄三個 Apps Script 頁面和後端。部署至自己的試算表後，可看中文寫英文，每次作答由後端計算熟悉度。1～2 分的單字可集中複習。Words 保存單字，Familiarity 保存分數和次數。單字交換支援 JSON 備份和 TSV。

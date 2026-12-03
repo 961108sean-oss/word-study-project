@@ -94,21 +94,19 @@ dialog label input, dialog label textarea { font-weight: 400; }
 .word .score-badge.weak { color: #9b2443; font-weight: 700; }
 select { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 5px 8px; font: inherit; }
 .practice-tools { align-items: center; flex-wrap: wrap; }
-.rating-panel { margin: 16px 0 0; border: 1px solid var(--line); border-radius: 12px; padding: 8px 13px 13px; min-width: 0; }
-.rating-panel legend { font-weight: 700; }
-.rating-panel p { color: var(--muted); margin: 2px 0 8px; font-size: 14px; }
-.rating-options { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 6px; }
-.rating-options button { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px; min-height: 45px; }
-.rating-options button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); }
-.rating-options button strong { font-size: 19px; }
-.rating-options button span { color: var(--muted); font-size: 12px; line-height: 1.3; }
+.practice-prompt { background: var(--accent-soft); min-height: 200px; }
+.practice-answer { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-top: 12px; }
+.practice-answer label { font-weight: 700; }
+.practice-answer input { flex: 1 1 200px; }
+.practice-answer .actions { justify-content: flex-start; }
+.answer-feedback { padding: 10px 12px; margin: 10px 0; border-radius: 10px; background: var(--mint); color: var(--green); }
+.answer-feedback.incorrect { background: #fff3ee; color: #9b2443; }
 @media (max-width: 590px) {
   .top-inner, .toolbar { flex-wrap: wrap; }
   .top-inner nav { flex-wrap: wrap; }
   .toolbar input[type=search] { flex-basis: 100%; }
   .summary-strip { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .summary-strip div { padding: 6px 9px; }
-  .rating-options button span { font-size: 11px; }
 }
 @media (max-width: 560px) {
   body { font-size: 15px; }
@@ -139,7 +137,7 @@ select { color: var(--text); background: var(--panel); border: 1px solid var(--l
   </div></header>
   <main class="study">
     <section class="intro">
-      <div><h1>單字卡練習</h1><p class="sub">先回想中文，再翻面給自己的熟悉程度打分。</p></div>
+      <div><h1>單字卡練習</h1><p class="sub">看中文寫英文，熟悉度依作答結果更新。</p></div>
       <a class="primary app-link" href="<?= baseUrl ?>?page=library">看學習統計</a>
     </section>
     <div class="toolbar practice-tools">
@@ -151,32 +149,29 @@ select { color: var(--text); background: var(--panel); border: 1px solid var(--l
     <p id="practice-empty" class="empty" hidden></p>
     <section class="study-deck" id="practice-deck" hidden>
       <div class="card-top"><span id="position"></span><span id="last-score"></span></div>
-      <button id="card-flip" class="flashcard" type="button" aria-pressed="false">
-        <span id="card-side">英文單字</span><strong id="practice-text"></strong><em id="practice-pos"></em><small>點一下翻面</small>
-      </button>
+      <div class="flashcard practice-prompt">
+        <span>中文提示</span><strong id="practice-text"></strong><em id="practice-pos"></em>
+      </div>
+      <form id="answer-form" class="practice-answer">
+        <label for="practice-input">英文單字</label>
+        <input id="practice-input" required maxlength="160" autocapitalize="none" autocomplete="off" spellcheck="false">
+        <div class="actions">
+          <button class="primary" id="check-answer" type="submit">檢查答案</button>
+          <button id="skip-answer" type="button">我不會</button>
+        </div>
+      </form>
+      <p id="answer-feedback" class="answer-feedback" role="status" hidden></p>
       <div class="flash-controls">
         <button id="previous-card" type="button">← 上一張</button>
         <button id="next-card" type="button">下一張 →</button>
       </div>
-      <fieldset class="rating-panel" id="rating-panel">
-        <legend>這張卡你有多熟？</legend>
-        <p id="rating-hint">翻面後可以評分。1～2 分會進入不熟清單。</p>
-        <div class="rating-options">
-          <button type="button" data-score="1"><strong>1</strong><span>完全不會</span></button>
-          <button type="button" data-score="2"><strong>2</strong><span>不太熟</span></button>
-          <button type="button" data-score="3"><strong>3</strong><span>想一下</span></button>
-          <button type="button" data-score="4"><strong>4</strong><span>算熟悉</span></button>
-          <button type="button" data-score="5"><strong>5</strong><span>立刻想起</span></button>
-        </div>
-      </fieldset>
     </section>
   </main>
   <script>
 'use strict';
 const $ = id => document.getElementById(id);
 const preview = document.body.dataset.preview === 'yes';
-const ratingButtons = [...document.querySelectorAll('[data-score]')];
-let all = [], deck = [], index = 0, revealed = false, ready = false, busy = false;
+let all = [], deck = [], index = 0, checked = null, ready = false, busy = false;
 const scoreFilter = $('scope');
 scoreFilter.value = document.body.dataset.mode;
 
@@ -196,7 +191,7 @@ async function request(action, input = null) {
     throw new Error('目前連線有問題，請重新讀取，確認試算表中的分數。');
   }
   if (!result.ok) throw new Error(result.message);
-  return result.words;
+  return result;
 }
 
 function notice(message, error = false) {
@@ -212,7 +207,12 @@ function selectDeck() {
     return true;
   });
   index = 0;
-  revealed = false;
+  clearAnswer();
+}
+
+function clearAnswer() {
+  checked = null;
+  $('practice-input').value = '';
 }
 
 function render() {
@@ -220,27 +220,29 @@ function render() {
   $('practice-deck').hidden = !ready || !word;
   $('practice-empty').hidden = !ready || !!word;
   $('practice-empty').textContent = scoreFilter.value === 'weak'
-    ? '目前沒有 1～2 分的單字。可切換到「全部單字」，先評分。'
-    : scoreFilter.value === 'new' ? '這些單字都已評分。' : '還沒有單字卡，請到學習統計新增。';
+    ? '目前沒有 1～2 分的單字。可切換到「全部單字」練習。'
+    : scoreFilter.value === 'new' ? '這些單字都已練習過。' : '還沒有單字卡，請到學習統計新增。';
   $('reload').disabled = busy;
   scoreFilter.disabled = busy || !ready;
   $('previous-card').disabled = busy || deck.length < 2;
-  $('next-card').disabled = busy || deck.length < 2;
-  $('card-flip').disabled = busy;
-  for (const button of ratingButtons) {
-    button.disabled = busy || !revealed || !word;
-    button.setAttribute('aria-pressed', String(word?.rating?.score === Number(button.dataset.score)));
+  $('next-card').disabled = busy || (deck.length < 2 && !checked);
+  $('next-card').textContent = deck.length < 2 ? '再練一次' : '下一張 →';
+  for (const id of ['practice-input', 'check-answer', 'skip-answer']) {
+    $(id).disabled = busy || !ready || !!checked;
   }
   if (!word || !ready) return;
   $('position').textContent = (index + 1) + ' / ' + deck.length;
   $('last-score').textContent = word.rating
     ? '上次 ' + word.rating.score + '/5 分 · 練習 ' + word.rating.attempts + ' 次'
     : '尚未評分';
-  $('card-side').textContent = revealed ? '中文釋義' : '英文單字';
-  $('practice-text').textContent = revealed ? word.definition : word.term;
+  $('practice-text').textContent = word.definition;
   $('practice-pos').textContent = word.pos;
-  $('card-flip').setAttribute('aria-pressed', String(revealed));
-  $('card-flip').classList.toggle('flipped', revealed);
+  const feedback = $('answer-feedback');
+  feedback.hidden = !checked;
+  feedback.classList.toggle('incorrect', checked?.correct === false);
+  feedback.textContent = checked
+    ? (checked.correct ? '答對了。' : '答案是 ' + word.term + '。') + '熟悉度 ' + checked.score + '/5 分。'
+    : '';
 }
 
 async function load(message = '') {
@@ -249,7 +251,7 @@ async function load(message = '') {
   render();
   notice('讀取試算表…');
   try {
-    all = await request('list');
+    all = (await request('list')).words;
     ready = true;
     selectDeck();
     notice(message);
@@ -262,20 +264,25 @@ async function load(message = '') {
   }
 }
 
-async function saveScore(score) {
+async function submitAnswer(answer) {
   const word = deck[index];
-  if (!ready || busy || !revealed || !word) return;
+  if (!ready || busy || checked || !word) return;
+  if (answer === '') {
+    notice('請輸入英文單字，或選「我不會」。', true);
+    return;
+  }
   busy = true;
   render();
-  notice('儲存評分…');
+  notice('檢查答案…');
   try {
-    all = await request('rate', {id: word.id, revision: word.revision, score,
+    const result = await request('answer', {id: word.id, revision: word.revision, answer,
       ratingVersion: word.rating?.version ?? null});
+    all = result.words;
+    checked = result.practice;
     const byId = new Map(all.map(item => [item.id, item]));
     deck = deck.map(item => byId.get(item.id)).filter(Boolean);
     index = deck.findIndex(item => item.id === word.id);
-    if (index < 0) { index = 0; revealed = false; }
-    notice('已儲存 ' + score + ' 分' + (score <= 2 ? '，已列入不熟單字。' : '。'));
+    notice(checked.score <= 2 ? '已列入不熟單字。' : '');
   } catch (error) {
     ready = false;
     notice(error.message, true);
@@ -286,19 +293,23 @@ async function saveScore(score) {
 }
 
 function move(offset) {
-  if (busy || deck.length < 2) return;
+  if (busy || (!checked && deck.length < 2)) return;
   index = (index + offset + deck.length) % deck.length;
-  revealed = false;
+  clearAnswer();
   notice('');
   render();
+  $('practice-input').focus();
 }
 
 $('reload').addEventListener('click', () => load('已重新讀取評分。'));
 scoreFilter.addEventListener('change', () => { selectDeck(); notice(''); render(); });
-$('card-flip').addEventListener('click', () => { revealed = !revealed; render(); });
+$('answer-form').addEventListener('submit', event => {
+  event.preventDefault();
+  submitAnswer($('practice-input').value.trim());
+});
+$('skip-answer').addEventListener('click', () => submitAnswer(null));
 $('previous-card').addEventListener('click', () => move(-1));
 $('next-card').addEventListener('click', () => move(1));
-for (const button of ratingButtons) button.addEventListener('click', () => saveScore(Number(button.dataset.score)));
 window.addEventListener('pageshow', event => { if (event.persisted) load(); });
 load();
 </script>

@@ -94,21 +94,19 @@ dialog label input, dialog label textarea { font-weight: 400; }
 .word .score-badge.weak { color: #9b2443; font-weight: 700; }
 select { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 5px 8px; font: inherit; }
 .practice-tools { align-items: center; flex-wrap: wrap; }
-.rating-panel { margin: 16px 0 0; border: 1px solid var(--line); border-radius: 12px; padding: 8px 13px 13px; min-width: 0; }
-.rating-panel legend { font-weight: 700; }
-.rating-panel p { color: var(--muted); margin: 2px 0 8px; font-size: 14px; }
-.rating-options { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 6px; }
-.rating-options button { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px; min-height: 45px; }
-.rating-options button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); }
-.rating-options button strong { font-size: 19px; }
-.rating-options button span { color: var(--muted); font-size: 12px; line-height: 1.3; }
+.practice-prompt { background: var(--accent-soft); min-height: 200px; }
+.practice-answer { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-top: 12px; }
+.practice-answer label { font-weight: 700; }
+.practice-answer input { flex: 1 1 200px; }
+.practice-answer .actions { justify-content: flex-start; }
+.answer-feedback { padding: 10px 12px; margin: 10px 0; border-radius: 10px; background: var(--mint); color: var(--green); }
+.answer-feedback.incorrect { background: #fff3ee; color: #9b2443; }
 @media (max-width: 590px) {
   .top-inner, .toolbar { flex-wrap: wrap; }
   .top-inner nav { flex-wrap: wrap; }
   .toolbar input[type=search] { flex-basis: 100%; }
   .summary-strip { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .summary-strip div { padding: 6px 9px; }
-  .rating-options button span { font-size: 11px; }
 }
 @media (max-width: 560px) {
   body { font-size: 15px; }

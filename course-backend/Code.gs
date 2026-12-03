@@ -272,9 +272,20 @@ function getRepository_() {
   return {book, repository};
 }
 
+function checkPracticeAnswer_(answer, term, previous) {
+  if (answer !== null && (typeof answer !== 'string' || !answer.trim() || answer.length > 160)) {
+    throw new WordAppError('INPUT', '請輸入英文單字，或選「我不會」。');
+  }
+  const normalize = value => value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
+  const correct = answer !== null && normalize(answer) === normalize(term);
+  const score = correct ? (previous ? Math.min(5, previous.score + 1) : 3)
+    : (previous && previous.score <= 2 ? 1 : 2);
+  return {correct, score};
+}
+
 // The course pages use this allowlisted RPC. Expected errors return plain data.
 function runWordAction(action, input) {
-  if (!['list', 'create', 'update', 'delete', 'import', 'rate', 'resetRating'].includes(action)) {
+  if (!['list', 'create', 'update', 'delete', 'import', 'answer', 'resetRating'].includes(action)) {
     return {ok: false, code: 'ACTION', message: '不支援的操作。'};
   }
   const lock = LockService.getScriptLock();
@@ -286,6 +297,7 @@ function runWordAction(action, input) {
     let ratings = scores.list();
     let createdId = null;
     let imported = null;
+    let practice = null;
     if (action === 'create') createdId = service.create(input);
     if (action === 'update') service.update(input);
     if (action === 'delete') {
@@ -293,26 +305,24 @@ function runWordAction(action, input) {
       scores.reset(ratings.get(input.id));
     }
     if (action === 'import') imported = service.importCards(input);
-    if (action === 'rate' || action === 'resetRating') {
+    if (action === 'answer' || action === 'resetRating') {
       const {card} = service.current(input);
       const existing = ratings.get(card.id);
       if (input.ratingVersion !== (existing ? existing.version : null)) {
-        throw new WordAppError('STALE', '熟悉度已變更，請重新讀取再評分。');
+        throw new WordAppError('STALE', '熟悉度已變更，請重新讀取再練習。');
       }
-      if (action === 'rate') {
-        if (!Number.isInteger(input.score) || input.score < 1 || input.score > 5) {
-          throw new WordAppError('INPUT', '熟悉度須為 1 到 5 分。');
-        }
-        scores.save(card.id, input.score, existing);
+      if (action === 'answer') {
+        practice = checkPracticeAnswer_(input.answer, card.term, existing);
+        scores.save(card.id, practice.score, existing);
       } else {
         scores.reset(existing);
       }
     }
     if (action !== 'list') {
       SpreadsheetApp.flush();
-      if (['delete', 'rate', 'resetRating'].includes(action)) ratings = scores.list();
+      if (['delete', 'answer', 'resetRating'].includes(action)) ratings = scores.list();
     }
-    return {ok: true, words: ratedWords_(service, ratings), createdId, imported};
+    return {ok: true, words: ratedWords_(service, ratings), createdId, imported, practice};
   } catch (error) {
     if (error instanceof WordAppError) return {ok: false, code: error.code, message: error.message};
     console.error(error);
