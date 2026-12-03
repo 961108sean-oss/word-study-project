@@ -1,5 +1,7 @@
 const TAB_NAME = 'Words';
 const WORD_HEADERS = ['ID', 'English', '中文', '詞性', '更新時間', '版本'];
+const SCORE_TAB = 'Familiarity';
+const SCORE_HEADERS = ['單字 ID', '熟悉度', '練習次數', '評分時間', '評分版本'];
 const EXAMPLES = [
   ['adapt', '適應', 'v.'],
   ['curious', '好奇的', 'adj.'],
@@ -10,12 +12,15 @@ const EXAMPLES = [
 ];
 
 function doGet(event) {
-  const studying = event && event.parameter.page === 'study';
-  const template = HtmlService.createTemplateFromFile(studying ? 'Study' : 'Library');
+  const params = event && event.parameter || {};
+  const page = params.page === 'study' ? 'Study' : params.page === 'practice' ? 'Practice' : 'Library';
+  const titles = {Study: '單字交換', Practice: '單字卡練習', Library: '學習統計'};
+  const template = HtmlService.createTemplateFromFile(page);
   template.baseUrl = ScriptApp.getService().getUrl();
   template.preview = false;
+  template.weakMode = params.mode === 'weak';
   return template.evaluate()
-    .setTitle(studying ? '單字交換｜背單字程式' : '雲端單字管理｜背單字程式')
+    .setTitle(titles[page] + '｜背單字程式')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
@@ -120,6 +125,58 @@ class WordAppError extends Error {
   }
 }
 
+class FamiliarityRepository {
+  constructor(book) {
+    this.book = book;
+    this.sheet = book.getSheetByName(SCORE_TAB);
+  }
+
+  list() {
+    const count = this.sheet ? this.sheet.getLastRow() : 0;
+    const results = new Map();
+    if (!count) return results;
+    const range = this.sheet.getRange(1, 1, count, SCORE_HEADERS.length).getValues();
+    if (range[0].some((value, index) => value !== SCORE_HEADERS[index])) {
+      throw new WordAppError('FORMAT', 'Familiarity 工作表的欄名不符。');
+    }
+    range.slice(1).forEach(([id, score, attempts, at, version], index) => {
+      if (!id) return;
+      if (results.has(id) || !Number.isInteger(score) || score < 1 || score > 5 ||
+          !Number.isSafeInteger(attempts) || attempts < 1 || typeof version !== 'string' || !version) {
+        throw new WordAppError('FORMAT', 'Familiarity 第 ' + (index + 2) + ' 列資料格式不符。');
+      }
+      const updatedAt = at instanceof Date ? at.toISOString() : String(at);
+      results.set(id, {row: index + 2, score, attempts, updatedAt, version});
+    });
+    return results;
+  }
+
+  save(id, score, existing) {
+    if (!this.sheet) this.sheet = this.book.insertSheet(SCORE_TAB);
+    if (!this.sheet.getLastRow()) {
+      this.sheet.appendRow(SCORE_HEADERS);
+      this.sheet.setFrozenRows(1);
+    }
+    const values = [id, score, (existing ? existing.attempts : 0) + 1,
+      new Date().toISOString(), Utilities.getUuid()];
+    if (existing) this.sheet.getRange(existing.row, 1, 1, values.length).setValues([values]);
+    else this.sheet.appendRow(values);
+  }
+
+  reset(existing) {
+    if (existing) this.sheet.deleteRow(existing.row);
+  }
+}
+
+function ratedWords_(service, ratings) {
+  return service.list().map(word => {
+    const rating = ratings.get(word.id);
+    if (!rating) return {...word, rating: null};
+    const {score, attempts, updatedAt, version} = rating;
+    return {...word, rating: {score, attempts, updatedAt, version}};
+  });
+}
+
 class WordService {
   constructor(repository) {
     this.repository = repository;
@@ -207,30 +264,55 @@ function validateCard_(input) {
 function getRepository_() {
   const id = PropertiesService.getScriptProperties().getProperty('WORD_SHEET_ID');
   if (!id) throw new WordAppError('SETUP', '請先從 Apps Script 編輯器執行 setupProject。');
-  const sheet = SpreadsheetApp.openById(id).getSheetByName(TAB_NAME);
+  const book = SpreadsheetApp.openById(id);
+  const sheet = book.getSheetByName(TAB_NAME);
   if (!sheet) throw new WordAppError('FORMAT', '找不到 Words 工作表。');
   const repository = new SheetWordRepository(sheet);
   repository.assertHeader();
-  return repository;
+  return {book, repository};
 }
 
-// Both HTML pages use this allowlisted RPC. Expected errors return plain data.
+// The course pages use this allowlisted RPC. Expected errors return plain data.
 function runWordAction(action, input) {
-  if (!['list', 'create', 'update', 'delete', 'import'].includes(action)) {
+  if (!['list', 'create', 'update', 'delete', 'import', 'rate', 'resetRating'].includes(action)) {
     return {ok: false, code: 'ACTION', message: '不支援的操作。'};
   }
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(12000)) return {ok: false, code: 'BUSY', message: '目前使用中，請稍後再試。'};
   try {
-    const service = new WordService(getRepository_());
+    const {book, repository} = getRepository_();
+    const service = new WordService(repository);
+    const scores = new FamiliarityRepository(book);
+    let ratings = scores.list();
     let createdId = null;
     let imported = null;
     if (action === 'create') createdId = service.create(input);
     if (action === 'update') service.update(input);
-    if (action === 'delete') service.delete(input);
+    if (action === 'delete') {
+      service.delete(input);
+      scores.reset(ratings.get(input.id));
+    }
     if (action === 'import') imported = service.importCards(input);
-    if (action !== 'list') SpreadsheetApp.flush();
-    return {ok: true, words: service.list(), createdId, imported};
+    if (action === 'rate' || action === 'resetRating') {
+      const {card} = service.current(input);
+      const existing = ratings.get(card.id);
+      if (input.ratingVersion !== (existing ? existing.version : null)) {
+        throw new WordAppError('STALE', '熟悉度已變更，請重新讀取再評分。');
+      }
+      if (action === 'rate') {
+        if (!Number.isInteger(input.score) || input.score < 1 || input.score > 5) {
+          throw new WordAppError('INPUT', '熟悉度須為 1 到 5 分。');
+        }
+        scores.save(card.id, input.score, existing);
+      } else {
+        scores.reset(existing);
+      }
+    }
+    if (action !== 'list') {
+      SpreadsheetApp.flush();
+      if (['delete', 'rate', 'resetRating'].includes(action)) ratings = scores.list();
+    }
+    return {ok: true, words: ratedWords_(service, ratings), createdId, imported};
   } catch (error) {
     if (error instanceof WordAppError) return {ok: false, code: error.code, message: error.message};
     console.error(error);

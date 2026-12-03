@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <base target="_top">
-  <title>雲端單字管理｜背單字程式</title>
+  <title>學習統計｜背單字程式</title>
   <style>
 :root {
   color-scheme: light;
@@ -85,6 +85,31 @@ dialog label input, dialog label textarea { font-weight: 400; }
 .exchange label { display: block; font-weight: 700; margin-bottom: 4px; }
 .exchange .actions { justify-content: flex-start; margin-bottom: 8px; }
 .exchange .exchange-status { color: var(--muted); min-height: 1.5em; margin-top: 8px; }
+.summary-strip { margin: 20px 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
+.summary-strip div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 9px 13px; }
+.summary-strip dt { color: var(--muted); font-size: 13px; }
+.summary-strip dd { margin: 0; color: var(--text); font-size: 25px; font-weight: 800; }
+.summary-strip div:first-child { background: #fff3ee; border-color: #efd9cf; }
+.word .score-badge { color: var(--muted); font-size: 13px; margin-top: 8px; }
+.word .score-badge.weak { color: #9b2443; font-weight: 700; }
+select { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 5px 8px; font: inherit; }
+.practice-tools { align-items: center; flex-wrap: wrap; }
+.rating-panel { margin: 16px 0 0; border: 1px solid var(--line); border-radius: 12px; padding: 8px 13px 13px; min-width: 0; }
+.rating-panel legend { font-weight: 700; }
+.rating-panel p { color: var(--muted); margin: 2px 0 8px; font-size: 14px; }
+.rating-options { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 6px; }
+.rating-options button { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px; min-height: 45px; }
+.rating-options button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); }
+.rating-options button strong { font-size: 19px; }
+.rating-options button span { color: var(--muted); font-size: 12px; line-height: 1.3; }
+@media (max-width: 590px) {
+  .top-inner, .toolbar { flex-wrap: wrap; }
+  .top-inner nav { flex-wrap: wrap; }
+  .toolbar input[type=search] { flex-basis: 100%; }
+  .summary-strip { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .summary-strip div { padding: 6px 9px; }
+  .rating-options button span { font-size: 11px; }
+}
 @media (max-width: 560px) {
   body { font-size: 15px; }
   .top-inner, main { padding-inline: 14px; }
@@ -107,19 +132,30 @@ dialog label input, dialog label textarea { font-weight: 400; }
   <header class="top"><div class="top-inner">
     <a class="brand" href="<?= baseUrl ?>?page=library"><span class="brandmark">字</span><span>背單字程式</span></a>
     <nav aria-label="主要選單">
-      <a aria-current="page" href="<?= baseUrl ?>?page=library">單字管理</a>
+      <a aria-current="page" href="<?= baseUrl ?>?page=library">學習統計</a>
+      <a href="<?= baseUrl ?>?page=practice">單字卡練習</a>
       <a href="<?= baseUrl ?>?page=study">單字交換</a>
     </nav>
   </div></header>
   <main>
     <section class="intro">
-      <div><p class="eyebrow">Google 試算表</p><h1>雲端單字管理</h1><p class="sub">整理單字，再從單字交換頁帶進完整 App。</p></div>
-      <button class="primary" id="new-word" type="button" disabled>＋ 新增單字</button>
+      <div><h1>學習統計</h1><p class="sub">看看哪些字還不熟，挑出來再練一輪。</p></div>
+      <a class="primary app-link" href="<?= baseUrl ?>?page=practice&amp;mode=weak">練習不熟單字</a>
     </section>
+    <dl class="summary-strip" aria-label="單字卡統計">
+      <div><dt>不熟 1～2 分</dt><dd id="count-weak">—</dd></div>
+      <div><dt>還在熟悉 3 分</dt><dd id="count-learning">—</dd></div>
+      <div><dt>熟悉 4～5 分</dt><dd id="count-familiar">—</dd></div>
+      <div><dt>未評分</dt><dd id="count-unrated">—</dd></div>
+      <div><dt>累計練習次數</dt><dd id="count-attempts">—</dd></div>
+    </dl>
     <div class="toolbar">
       <label class="sr-only" for="search">搜尋單字、中文或詞性</label>
       <input id="search" type="search" placeholder="搜尋英文、中文或詞性" autocomplete="off">
+      <label class="sr-only" for="score-filter">依熟悉度篩選</label>
+      <select id="score-filter"><option value="all">全部單字</option><option value="weak">不熟</option><option value="learning">還在熟悉</option><option value="familiar">熟悉</option><option value="new">未評分</option></select>
       <button id="refresh" type="button">重新讀取</button>
+      <button id="new-word" type="button" disabled>＋ 新增單字</button>
     </div>
     <div class="board-header"><h2>單字列表 <span id="count"></span></h2><p id="connection"></p></div>
     <p class="notice" id="notice" role="status"></p>
@@ -139,9 +175,9 @@ dialog label input, dialog label textarea { font-weight: 400; }
   <dialog id="remove-dialog" aria-labelledby="remove-title">
     <form id="remove-form">
       <h2 id="remove-title">刪除單字？</h2>
-      <p>確定要刪除 <strong id="remove-word"></strong> 嗎？</p>
+      <p id="remove-copy"></p>
       <p id="remove-error" role="alert" class="error"></p>
-      <div class="actions"><button type="button" data-close autofocus>取消</button><button class="danger" type="submit">刪除</button></div>
+      <div class="actions"><button type="button" data-close autofocus>取消</button><button class="danger" id="remove-confirm" type="submit">刪除</button></div>
     </form>
   </dialog>
   <script>
@@ -149,14 +185,11 @@ dialog label input, dialog label textarea { font-weight: 400; }
 const $ = (id) => document.getElementById(id);
 
 // V1.8.2 app.js: shuffle、normalize。保留原有洗牌與搜尋字串規則。
-const shuffle=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
 const normalize=s=>s.trim().toLowerCase().replace(/[.,!?，。！？]/g,'').replace(/\s+/g,' ');
 
 const preview = document.body.dataset.preview === 'yes';
 const sourceLabel = preview ? '本機預覽' : 'Google 試算表';
-const listPage = document.body.dataset.page === 'library';
-const state = {words: [], filter: '', busy: false, ready: false,
-  index: 0, flip: false, grades: new Map(), editing: null, removing: null};
+const state = {words: [], filter: '', busy: false, ready: false, editing: null, removing: null};
 
 async function rpc(action, input = null) {
   let result;
@@ -195,14 +228,12 @@ function setNotice(message, problem = false) {
 function setBusy(busy) {
   state.busy = busy;
   $('refresh').disabled = busy;
-  if (listPage) {
-    $('new-word').disabled = busy || !state.ready;
-    $('word-list').setAttribute('aria-busy', String(busy));
-    for (const el of document.querySelectorAll('#word-list button, dialog [type=submit]')) {
-      el.disabled = busy || !state.ready;
-    }
-    for (const el of document.querySelectorAll('dialog [data-close]')) el.disabled = busy;
+  $('new-word').disabled = busy || !state.ready;
+  $('word-list').setAttribute('aria-busy', String(busy));
+  for (const el of document.querySelectorAll('#word-list button, dialog [type=submit]')) {
+    el.disabled = busy || !state.ready;
   }
+  for (const el of document.querySelectorAll('dialog [data-close]')) el.disabled = busy;
 }
 
 async function loadWords(message) {
@@ -213,10 +244,6 @@ async function loadWords(message) {
     const data = await rpc('list');
     state.words = data.words;
     state.ready = true;
-    state.index = 0;
-    state.flip = false;
-    const ids = new Set(state.words.map(word => word.id));
-    for (const id of state.grades.keys()) if (!ids.has(id)) state.grades.delete(id);
     render();
     setNotice(message || '');
   } catch (error) {
@@ -245,8 +272,21 @@ function makeButton(label, onClick, accessName, className) {
 
 function renderLibrary() {
   const needle = normalize(state.filter);
-  const matches = state.words.filter(word =>
-    normalize([word.term, word.definition, word.pos].join(' ')).includes(needle));
+  const level = $('score-filter').value;
+  const counts = {weak: 0, learning: 0, familiar: 0, new: 0, attempts: 0};
+  const matches = [];
+  for (const word of state.words) {
+    const score = word.rating?.score;
+    const band = score == null ? 'new' : score < 3 ? 'weak' : score === 3 ? 'learning' : 'familiar';
+    counts[band]++;
+    counts.attempts += word.rating?.attempts || 0;
+    if ((level === 'all' || level === band) &&
+        normalize([word.term, word.definition, word.pos].join(' ')).includes(needle)) matches.push(word);
+  }
+  for (const [band, value] of Object.entries(counts)) {
+    const key = band === 'new' ? 'unrated' : band;
+    $('count-' + key).textContent = state.ready ? value : '—';
+  }
   $('count').textContent = state.ready ? matches.length + ' 張' : '';
   const fragment = document.createDocumentFragment();
   for (const word of matches) {
@@ -259,12 +299,17 @@ function renderLibrary() {
       makeButton('編輯', () => openEditor(word), '編輯 ' + word.term),
       makeButton('刪除', () => openRemove(word), '刪除 ' + word.term, 'remove')
     );
-    row.append(make('h3', word.term), description, buttons);
+    if (word.rating) {
+      buttons.append(makeButton('清除評分', () => openRemove(word, true), '清除評分 ' + word.term));
+    }
+    const caption = word.rating ? word.rating.score + '/5 分 · 練習 ' + word.rating.attempts + ' 次' : '尚未評分';
+    const badge = make('p', caption, word.rating?.score <= 2 ? 'score-badge weak' : 'score-badge');
+    row.append(make('h3', word.term), description, badge, buttons);
     fragment.append(row);
   }
   $('word-list').replaceChildren(fragment);
   $('empty').hidden = !state.ready || matches.length > 0;
-  $('empty').textContent = state.filter ? '沒有符合搜尋的單字。' : '還沒有單字。按「新增單字」開始。';
+  $('empty').textContent = state.filter || level !== 'all' ? '沒有符合條件的單字。' : '還沒有單字。按「新增單字」開始。';
   setBusy(state.busy);
 }
 
@@ -279,10 +324,14 @@ function openEditor(word = null) {
   $('editor').showModal();
 }
 
-function openRemove(word) {
+function openRemove(word, ratingOnly = false) {
   if (state.busy || !state.ready) return;
-  state.removing = word;
-  $('remove-word').textContent = word.term;
+  state.removing = {word, ratingOnly};
+  $('remove-title').textContent = ratingOnly ? '清除熟悉度？' : '刪除單字？';
+  $('remove-copy').textContent = ratingOnly
+    ? '清除「' + word.term + '」的熟悉度和練習次數，保留單字卡。'
+    : '確定要刪除「' + word.term + '」及其評分紀錄嗎？';
+  $('remove-confirm').textContent = ratingOnly ? '清除評分' : '刪除';
   $('remove-error').textContent = '';
   $('remove-dialog').showModal();
 }
@@ -315,6 +364,7 @@ function startLibrary() {
     state.filter = event.currentTarget.value;
     renderLibrary();
   });
+  $('score-filter').addEventListener('change', renderLibrary);
   for (const dialog of document.querySelectorAll('dialog')) {
     dialog.querySelector('[data-close]').addEventListener('click', () => {
       if (!state.busy) dialog.close();
@@ -333,63 +383,20 @@ function startLibrary() {
   });
   $('remove-form').addEventListener('submit', event => {
     event.preventDefault();
-    const {id, revision} = state.removing;
-    mutate('delete', {id, revision}, $('remove-dialog'), $('remove-error'), '已刪除單字');
+    const {word, ratingOnly} = state.removing;
+    const {id, revision} = word;
+    mutate(ratingOnly ? 'resetRating' : 'delete',
+      {id, revision, ratingVersion: word.rating?.version ?? null},
+      $('remove-dialog'), $('remove-error'), ratingOnly ? '已清除評分' : '已刪除單字');
   });
-}
-
-function renderStudy() {
-  const word = state.words[state.index];
-  $('total').textContent = state.ready ? state.words.length + ' 張單字卡' : '';
-  $('deck').hidden = !state.ready || !word;
-  $('empty').hidden = !state.ready || !!word;
-  if (!state.ready || !word) return;
-  $('progress').textContent = (state.index + 1) + ' / ' + state.words.length;
-  $('flip').classList.toggle('flipped', state.flip);
-  $('flip').setAttribute('aria-pressed', String(state.flip));
-  $('side').textContent = state.flip ? '中文釋義' : '英文單字';
-  $('card-text').textContent = state.flip ? word.definition : word.term;
-  $('pos').textContent = word.pos;
-  $('spoken-card').textContent = $('side').textContent + '，' + $('card-text').textContent;
-  const values = [...state.grades.values()];
-  $('session-note').textContent = values.length
-    ? '這次練習　已記住 ' + values.filter(Boolean).length + ' 張　還不熟 ' + values.filter(v => !v).length + ' 張'
-    : '';
-}
-
-function moveCard(delta) {
-  if (!state.words.length) return;
-  // 改用試算表載入的牌組，保留 1.8.2 取餘數循環與換卡回正面。
-  state.index = (state.index + delta + state.words.length) % state.words.length;
-  state.flip = false;
-  renderStudy();
-}
-
-function startStudy() {
-  $('flip').addEventListener('click', () => { state.flip = !state.flip; renderStudy(); });
-  $('next').addEventListener('click', () => moveCard(1));
-  $('prev').addEventListener('click', () => moveCard(-1));
-  $('shuffle').addEventListener('click', () => {
-    state.words = shuffle(state.words); state.index = 0; state.flip = false; renderStudy();
-  });
-  function rate(known) {
-    const word = state.words[state.index];
-    if (!word) return;
-    state.grades.set(word.id, known);
-    moveCard(1);
-  }
-  $('know').addEventListener('click', () => rate(true));
-  $('again').addEventListener('click', () => rate(false));
 }
 
 function render() {
   $('connection').textContent = sourceLabel;
-  if (listPage) renderLibrary();
-  else renderStudy();
+  renderLibrary();
 }
 
-if (listPage) startLibrary();
-else startStudy();
+startLibrary();
 
 $('refresh').addEventListener('click', () => loadWords('已重新讀取單字'));
 window.addEventListener('pageshow', event => { if (event.persisted) loadWords(); });
