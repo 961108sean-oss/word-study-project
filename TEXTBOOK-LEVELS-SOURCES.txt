@@ -1,0 +1,28 @@
+背單字程式 v1.5.2 — 2026-10-30
+
+Course ordering now uses textbook learning levels, not exam frequency.
+The CEFR-J Wordlist Version 1.6. Compiled by Yukio Tono, Tokyo University of Foreign Studies. Retrieved from https://www.cefr-j.org/data/CEFRJ_wordlist_ver1.6.zip on 30/10/2026.
+The source is compiled from textbook corpora and English Vocabulary Profile, and permits research/commercial use with proper source acknowledgement. Only level mappings are used here, not a reproduction of a commercial textbook's word order, definitions, examples or exercises.
+https://www.cefr-j.org/download.html
+
+Reference learning progression:
+TOEIC: YBM/ETS beginning, 550+, 750+, 950+ materials.
+https://www.ybmbooks.com/reader/event_181109.asp
+TOEFL: Barron's Essential Words for the TOEFL, core vocabulary and extension study.
+https://www.simonandschuster.com/books/TOEFL-Essential-Words-Eighth-Edition/Steven-J-Matthiesen/Barrons-Test-Prep/9781506290577
+IELTS: Cambridge vocabulary up to 6.0 and 6.5+ materials.
+https://shop.cambridge.org/english/exam/ielts?nav_source=Categories
+GEPT: LTTC reference levels and publicly described beginner/intermediate textbooks.
+https://www.lttc.ntu.edu.tw/vocabulary
+
+Bands are independently arranged as foundational, core, advanced, extension/rare. CEFR-J A1/A2 maps to foundational, B1 to core, B2 to advanced; existing school/learning lists and a small workplace learning index fill gaps. Material without a published individual CEFR level stays in extension; absence from CEFR-J is not proof of rarity. These are study groups, not official score conversions or a publisher's exact per-word ratings.
+
+Past-test catalog:
+TOEIC official published real questions: 18 releases, linked to the original official-channel videos; 161 distinct videos across Parts 1–7 in the collected official page. The release number is not an exam administration year.
+https://exam.toeic.co.kr/content/common/realQuestion.php
+TOEIC ETS/YBM Vol.4: publisher identifies 10 actual past-test forms; full book is paid. Link only.
+https://www.ybmbooks.com/book/book_view.asp?seq=2961&step_1=15&step_2=
+TOEFL: Official TOEFL iBT Tests Volumes 1 and 2 each contain five retired tests. Full books are paid. Link only.
+https://learn.mheducation.com/official_toefl_guides.html
+IELTS: Cambridge authentic practice tests are not labelled as verified previously administered annual papers here. GEPT official mock tests are not used as past papers. Both full historical catalogs remain pending.
+The app does not include the full text/images of these commercial books. Previous independently authored practice is not displayed as historical exams.

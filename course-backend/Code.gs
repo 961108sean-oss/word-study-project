@@ -1,0 +1,241 @@
+const TAB_NAME = 'Words';
+const WORD_HEADERS = ['ID', 'English', '中文', '詞性', '更新時間', '版本'];
+const EXAMPLES = [
+  ['adapt', '適應', 'v.'],
+  ['curious', '好奇的', 'adj.'],
+  ['effort', '努力', 'n.'],
+  ['notice', '注意到', 'v.'],
+  ['patient', '有耐心的', 'adj.'],
+  ['review', '複習', 'v.']
+];
+
+function doGet(event) {
+  const studying = event && event.parameter.page === 'study';
+  const template = HtmlService.createTemplateFromFile(studying ? 'Study' : 'Library');
+  template.baseUrl = ScriptApp.getService().getUrl();
+  template.preview = false;
+  return template.evaluate()
+    .setTitle(studying ? '單字交換｜背單字程式' : '雲端單字管理｜背單字程式')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+function include_(filename) {
+  return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+
+function setupProject() {
+  const book = SpreadsheetApp.getActiveSpreadsheet();
+  if (!book) throw new Error('請從新建的 Google 試算表開啟 Apps Script，再執行設定。');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(12000);
+  try {
+    const existing = PropertiesService.getScriptProperties().getProperty('WORD_SHEET_ID');
+    if (existing && existing !== book.getId()) {
+      throw new Error('已設定其他試算表，請建立獨立的 Apps Script 專案。');
+    }
+    const sheet = book.getSheetByName(TAB_NAME) || book.insertSheet(TAB_NAME);
+    if (!sheet.getLastRow()) {
+      const rows = EXAMPLES.map(([term, definition, pos]) =>
+        new WordCard(Utilities.getUuid(), term, definition, pos, new Date().toISOString(), 1).toRow());
+      sheet.getRange(1, 1, rows.length + 1, WORD_HEADERS.length).setValues([WORD_HEADERS, ...rows]);
+      sheet.setFrozenRows(1);
+    } else {
+      new SheetWordRepository(sheet).assertHeader();
+    }
+    SpreadsheetApp.flush();
+    PropertiesService.getScriptProperties().setProperty('WORD_SHEET_ID', book.getId());
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+class WordCard {
+  constructor(id, term, definition, pos, updatedAt, revision) {
+    Object.assign(this, {id, term, definition, pos, updatedAt, revision});
+  }
+
+  static fromRow(row) {
+    const date = row[4];
+    return new WordCard(String(row[0]), String(row[1]), String(row[2]), String(row[3] || ''),
+      date instanceof Date ? date.toISOString() : String(date), Number(row[5]));
+  }
+
+  toRow() {
+    return [this.id, this.term, this.definition, this.pos, this.updatedAt, this.revision];
+  }
+
+  toData() {
+    return {id: this.id, term: this.term, definition: this.definition, pos: this.pos,
+      updatedAt: this.updatedAt, revision: this.revision};
+  }
+}
+
+class SheetWordRepository {
+  constructor(sheet) {
+    this.sheet = sheet;
+  }
+
+  assertHeader() {
+    const cells = this.sheet.getRange(1, 1, 1, WORD_HEADERS.length).getValues()[0];
+    if (cells.some((v, i) => v !== WORD_HEADERS[i])) {
+      throw new WordAppError('FORMAT', 'Words 工作表的欄名不符，請保留初始化的第一列。');
+    }
+  }
+
+  list() {
+    const rowCount = this.sheet.getLastRow() - 1;
+    if (rowCount <= 0) return [];
+    const rows = this.sheet.getRange(2, 1, rowCount, WORD_HEADERS.length).getValues();
+    return rows.flatMap((row, index) => row[0] ?
+      [{rowNumber: index + 2, card: WordCard.fromRow(row)}] : []);
+  }
+
+  append(card) {
+    this.sheet.appendRow(card.toRow());
+  }
+
+  appendMany(cards) {
+    if (!cards.length) return;
+    const start = this.sheet.getLastRow() + 1;
+    const end = start + cards.length - 1;
+    const capacity = this.sheet.getMaxRows();
+    if (end > capacity) this.sheet.insertRowsAfter(capacity, end - capacity);
+    this.sheet.getRange(start, 1, cards.length, WORD_HEADERS.length)
+      .setValues(cards.map(card => card.toRow()));
+  }
+
+  overwrite(rowNumber, card) {
+    this.sheet.getRange(rowNumber, 1, 1, WORD_HEADERS.length).setValues([card.toRow()]);
+  }
+
+  remove(rowNumber) {
+    this.sheet.deleteRow(rowNumber);
+  }
+}
+
+class WordAppError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
+
+class WordService {
+  constructor(repository) {
+    this.repository = repository;
+  }
+
+  list() {
+    return this.repository.list().map(({card}) => card.toData());
+  }
+
+  create(input) {
+    const {term, definition, pos} = validateCard_(input);
+    const card = new WordCard(Utilities.getUuid(), term, definition, pos, new Date().toISOString(), 1);
+    this.repository.append(card);
+    return card.id;
+  }
+
+  importCards(input) {
+    if (!input || !Array.isArray(input.cards) || input.cards.length < 1 || input.cards.length > 500) {
+      throw new WordAppError('INPUT', '一次可匯入 1 至 500 張單字卡。');
+    }
+    const makeKey = ({term, definition, pos}) => JSON.stringify([term.toLowerCase(), definition, pos]);
+    const known = new Set(this.list().map(makeKey));
+    const pending = [];
+    const at = new Date().toISOString();
+    input.cards.forEach((entry, index) => {
+      let card;
+      try {
+        card = validateCard_(entry);
+      } catch (error) {
+        if (error instanceof WordAppError) {
+          throw new WordAppError(error.code, '第 ' + (index + 1) + ' 張：' + error.message);
+        }
+        throw error;
+      }
+      const key = makeKey(card);
+      if (known.has(key)) return;
+      known.add(key);
+      pending.push(new WordCard(Utilities.getUuid(), card.term, card.definition, card.pos, at, 1));
+    });
+    this.repository.appendMany(pending);
+    return {added: pending.length, skipped: input.cards.length - pending.length};
+  }
+
+  current(input) {
+    if (!input || typeof input.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(input.id) ||
+        !Number.isSafeInteger(input.revision) || input.revision < 1) {
+      throw new WordAppError('INPUT', '單字資料不完整，請重新讀取再操作。');
+    }
+    const entry = this.repository.list().find(({card}) => card.id === input.id);
+    if (!entry) throw new WordAppError('MISSING', '這張單字卡已被移除。請重新讀取。');
+    if (entry.card.revision !== input.revision) {
+      throw new WordAppError('STALE', '這張單字卡已更新。請關閉視窗並重新讀取後再操作。');
+    }
+    return entry;
+  }
+
+  update(input) {
+    const {term, definition, pos} = validateCard_(input);
+    const {rowNumber, card} = this.current(input);
+    this.repository.overwrite(rowNumber,
+      new WordCard(card.id, term, definition, pos, new Date().toISOString(), card.revision + 1));
+  }
+
+  delete(input) {
+    this.repository.remove(this.current(input).rowNumber);
+  }
+}
+
+function validateCard_(input) {
+  function field(key, name, max, required) {
+    const raw = input && input[key];
+    if (typeof raw !== 'string') throw new WordAppError('INPUT', '請輸入' + name + '。');
+    const value = raw.trim();
+    if (required && !value) throw new WordAppError('INPUT', '請輸入' + name + '。');
+    if (value.length > max) throw new WordAppError('INPUT', name + '最多 ' + max + ' 字。');
+    if (/^[=+\-@]/.test(value)) {
+      throw new WordAppError('INPUT', name + '請以文字開頭。');
+    }
+    return value;
+  }
+  return {term: field('term', '英文', 80, true),
+    definition: field('definition', '中文釋義', 160, true), pos: field('pos', '詞性', 24, false)};
+}
+
+function getRepository_() {
+  const id = PropertiesService.getScriptProperties().getProperty('WORD_SHEET_ID');
+  if (!id) throw new WordAppError('SETUP', '請先從 Apps Script 編輯器執行 setupProject。');
+  const sheet = SpreadsheetApp.openById(id).getSheetByName(TAB_NAME);
+  if (!sheet) throw new WordAppError('FORMAT', '找不到 Words 工作表。');
+  const repository = new SheetWordRepository(sheet);
+  repository.assertHeader();
+  return repository;
+}
+
+// Both HTML pages use this allowlisted RPC. Expected errors return plain data.
+function runWordAction(action, input) {
+  if (!['list', 'create', 'update', 'delete', 'import'].includes(action)) {
+    return {ok: false, code: 'ACTION', message: '不支援的操作。'};
+  }
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(12000)) return {ok: false, code: 'BUSY', message: '目前使用中，請稍後再試。'};
+  try {
+    const service = new WordService(getRepository_());
+    let createdId = null;
+    let imported = null;
+    if (action === 'create') createdId = service.create(input);
+    if (action === 'update') service.update(input);
+    if (action === 'delete') service.delete(input);
+    if (action === 'import') imported = service.importCards(input);
+    if (action !== 'list') SpreadsheetApp.flush();
+    return {ok: true, words: service.list(), createdId, imported};
+  } catch (error) {
+    if (error instanceof WordAppError) return {ok: false, code: error.code, message: error.message};
+    console.error(error);
+    return {ok: false, code: 'STORAGE', message: '試算表暫時無法存取，請重新讀取確認。'};
+  } finally {
+    lock.releaseLock();
+  }
+}

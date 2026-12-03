@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="610" viewBox="0 0 960 610">
+<rect width="960" height="610" fill="#fff"/>
+<text x="50" y="42" font-family="Arial" font-size="23" fill="#242535">Volunteer participation in fictional projects</text>
+<text x="50" y="75" font-family="Arial" font-size="16" fill="#494959">Volunteers; invented data for original practice</text>
+<path d="M80 470.0 H910" stroke="#ddd"/><text x="65" y="475.0" text-anchor="end" font-family="Arial" font-size="15">0</text>
+<path d="M80 406.0 H910" stroke="#ddd"/><text x="65" y="411.0" text-anchor="end" font-family="Arial" font-size="15">20</text>
+<path d="M80 342.0 H910" stroke="#ddd"/><text x="65" y="347.0" text-anchor="end" font-family="Arial" font-size="15">40</text>
+<path d="M80 278.0 H910" stroke="#ddd"/><text x="65" y="283.0" text-anchor="end" font-family="Arial" font-size="15">60</text>
+<path d="M80 214.0 H910" stroke="#ddd"/><text x="65" y="219.0" text-anchor="end" font-family="Arial" font-size="15">80</text>
+<path d="M80 150.0 H910" stroke="#ddd"/><text x="65" y="155.0" text-anchor="end" font-family="Arial" font-size="15">100</text>
+<rect x="140" y="361.2" width="45" height="108.80000000000001" fill="#a78be8"/>
+<text x="162" y="353.2" text-anchor="middle" font-family="Arial" font-size="15">34</text>
+<rect x="196" y="217.2" width="45" height="252.8" fill="#87b9aa"/>
+<text x="218" y="209.2" text-anchor="middle" font-family="Arial" font-size="15">79</text>
+<rect x="252" y="329.2" width="45" height="140.8" fill="#c6977b"/>
+<text x="274" y="321.2" text-anchor="middle" font-family="Arial" font-size="15">44</text>
+<text x="218" y="500" text-anchor="middle" font-family="Arial" font-size="17">2008</text>
+<rect x="400" y="287.6" width="45" height="182.4" fill="#a78be8"/>
+<text x="422" y="279.6" text-anchor="middle" font-family="Arial" font-size="15">57</text>
+<rect x="456" y="287.6" width="45" height="182.4" fill="#87b9aa"/>
+<text x="478" y="279.6" text-anchor="middle" font-family="Arial" font-size="15">57</text>
+<rect x="512" y="332.4" width="45" height="137.6" fill="#c6977b"/>
+<text x="534" y="324.4" text-anchor="middle" font-family="Arial" font-size="15">43</text>
+<text x="478" y="500" text-anchor="middle" font-family="Arial" font-size="17">2016</text>
+<rect x="660" y="201.2" width="45" height="268.8" fill="#a78be8"/>
+<text x="682" y="193.2" text-anchor="middle" font-family="Arial" font-size="15">84</text>
+<rect x="716" y="383.6" width="45" height="86.4" fill="#87b9aa"/>
+<text x="738" y="375.6" text-anchor="middle" font-family="Arial" font-size="15">27</text>
+<rect x="772" y="319.6" width="45" height="150.4" fill="#c6977b"/>
+<text x="794" y="311.6" text-anchor="middle" font-family="Arial" font-size="15">47</text>
+<text x="738" y="500" text-anchor="middle" font-family="Arial" font-size="17">2024</text>
+<rect x="60" y="541" width="20" height="20" fill="#a78be8"/>
+<text x="90" y="557" font-family="Arial" font-size="17">River survey</text>
+<rect x="360" y="541" width="20" height="20" fill="#87b9aa"/>
+<text x="390" y="557" font-family="Arial" font-size="17">Archive project</text>
+<rect x="660" y="541" width="20" height="20" fill="#c6977b"/>
+<text x="690" y="557" font-family="Arial" font-size="17">Garden group</text>
+<text x="50" y="590" font-family="Arial" font-size="13" fill="#666">These data describe a hypothetical setting, not an actual institution.</text>
+</svg>

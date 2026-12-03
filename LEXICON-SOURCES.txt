@@ -1,0 +1,10 @@
+離線字典：ECDICT，MIT License。https://github.com/skywind3000/ECDICT
+例句：Tatoeba 社群句子，CC BY 2.0 FR。每一組例句內保留英文與中文的原句 ID，並於介面連到原句及作者。中文使用 OpenCC 轉為繁體。
+資料鏡像：https://huggingface.co/datasets/bdx33/tatoeba-hsk-cmn-eng-fra
+原站與授權：https://tatoeba.org/en/terms_of_use
+https://creativecommons.org/licenses/by/2.0/fr/
+程式編寫例句明確標為 original；試題原句明確標為 exam，不當成翻譯例句。
+多益選字依 ETS 公開職場情境與一般備考主題自行整理，釋義源自 ECDICT，非官方完整必考字表。未複製參考書的釋義、例句、習題或整份詞表。
+
+v1.5.0：檢定課程參照 Barron’s TOEFL Essential Words 第8版、Cambridge Vocabulary for IELTS／Advanced、NEW GEPT 全民英檢單字大全的公開教材重點與主題，搭配 ECDICT 考試標籤及既有高中參考詞彙自行整理。沒有複製書中釋義、例句或完整編排。
+檢定頻率另以官方公開閱讀樣題文字實際計數：ETS TOEIC1份、ETS TOEFL2026共7份、IELTS Academic Reading1份、LTTC GEPT初中級2份。只發佈統計與來源連結，不重製商業考試題本。詞頻不等於完整歷屆出題率；未檢出不是生僻度。

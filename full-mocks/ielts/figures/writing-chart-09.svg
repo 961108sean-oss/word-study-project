@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="610" viewBox="0 0 960 610">
+<rect width="960" height="610" fill="#fff"/>
+<text x="50" y="42" font-family="Arial" font-size="23" fill="#242535">Sales of three fictional market products</text>
+<text x="50" y="75" font-family="Arial" font-size="16" fill="#494959">Units per week; invented data for original practice</text>
+<path d="M80 470.0 H910" stroke="#ddd"/><text x="65" y="475.0" text-anchor="end" font-family="Arial" font-size="15">0</text>
+<path d="M80 406.0 H910" stroke="#ddd"/><text x="65" y="411.0" text-anchor="end" font-family="Arial" font-size="15">20</text>
+<path d="M80 342.0 H910" stroke="#ddd"/><text x="65" y="347.0" text-anchor="end" font-family="Arial" font-size="15">40</text>
+<path d="M80 278.0 H910" stroke="#ddd"/><text x="65" y="283.0" text-anchor="end" font-family="Arial" font-size="15">60</text>
+<path d="M80 214.0 H910" stroke="#ddd"/><text x="65" y="219.0" text-anchor="end" font-family="Arial" font-size="15">80</text>
+<path d="M80 150.0 H910" stroke="#ddd"/><text x="65" y="155.0" text-anchor="end" font-family="Arial" font-size="15">100</text>
+<rect x="140" y="342.0" width="45" height="128.0" fill="#a78be8"/>
+<text x="162" y="334.0" text-anchor="middle" font-family="Arial" font-size="15">40</text>
+<rect x="196" y="223.6" width="45" height="246.4" fill="#87b9aa"/>
+<text x="218" y="215.6" text-anchor="middle" font-family="Arial" font-size="15">77</text>
+<rect x="252" y="326.0" width="45" height="144.0" fill="#c6977b"/>
+<text x="274" y="318.0" text-anchor="middle" font-family="Arial" font-size="15">45</text>
+<text x="218" y="500" text-anchor="middle" font-family="Arial" font-size="17">2008</text>
+<rect x="400" y="290.79999999999995" width="45" height="179.20000000000002" fill="#a78be8"/>
+<text x="422" y="282.79999999999995" text-anchor="middle" font-family="Arial" font-size="15">56</text>
+<rect x="456" y="316.4" width="45" height="153.60000000000002" fill="#87b9aa"/>
+<text x="478" y="308.4" text-anchor="middle" font-family="Arial" font-size="15">48</text>
+<rect x="512" y="338.79999999999995" width="45" height="131.20000000000002" fill="#c6977b"/>
+<text x="534" y="330.79999999999995" text-anchor="middle" font-family="Arial" font-size="15">41</text>
+<text x="478" y="500" text-anchor="middle" font-family="Arial" font-size="17">2016</text>
+<rect x="660" y="214.0" width="45" height="256.0" fill="#a78be8"/>
+<text x="682" y="206.0" text-anchor="middle" font-family="Arial" font-size="15">80</text>
+<rect x="716" y="348.4" width="45" height="121.60000000000001" fill="#87b9aa"/>
+<text x="738" y="340.4" text-anchor="middle" font-family="Arial" font-size="15">38</text>
+<rect x="772" y="322.79999999999995" width="45" height="147.20000000000002" fill="#c6977b"/>
+<text x="794" y="314.79999999999995" text-anchor="middle" font-family="Arial" font-size="15">46</text>
+<text x="738" y="500" text-anchor="middle" font-family="Arial" font-size="17">2024</text>
+<rect x="60" y="541" width="20" height="20" fill="#a78be8"/>
+<text x="90" y="557" font-family="Arial" font-size="17">Seed trays</text>
+<rect x="360" y="541" width="20" height="20" fill="#87b9aa"/>
+<text x="390" y="557" font-family="Arial" font-size="17">Plastic pots</text>
+<rect x="660" y="541" width="20" height="20" fill="#c6977b"/>
+<text x="690" y="557" font-family="Arial" font-size="17">Compost bags</text>
+<text x="50" y="590" font-family="Arial" font-size="13" fill="#666">These data describe a hypothetical setting, not an actual institution.</text>
+</svg>

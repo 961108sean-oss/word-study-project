@@ -1,0 +1,22 @@
+v1.5.2: Historical notes only. Current course grading uses textbook levels; these counts are no longer displayed or used for course grouping.
+
+v1.5.1 — 2026-10-30
+
+No official sample questions are used for course frequency ranking.
+
+TOEIC: independently counted from Zenlish's public transcription of ETS 2024 / YBM ETS regular-test past questions Vol.4, Reading Tests 1–10. The publisher confirms 10 actual past-test forms. 1,000 questions and 270 article images, OCR threshold 0.8. Reading only. Book year is not an administration date. Counts are not an official ETS all-years statistic.
+https://zenlishtoeic.vn/test-online-new/
+https://www.ybmbooks.com/book/book_view.asp?seq=2961&step_1=15&step_2=
+
+TOEFL: independently counted from Bloom's Akademi's public StudyLib TPO reading compilation. Actual usable range TPO 2–72; 71 groups and 228 passages after removing short/incomplete and duplicate articles. TPO 1 samples excluded. Article text only, not stems/options/listening. Individual test dates unavailable. The compilation has not been certified by ETS.
+https://studylib.net/doc/27758953/all-tpo-readings--1-75-
+https://www.ets.org/s/toefl/free-practice/listening.html
+
+IELTS: derived aggregate counts from IELTS Corpus Lab, snapshot 20260828-114531, only sourceMix.cambridge_practice, Cambridge IELTS Academic volumes 4–21. Other groups (official_public, predictions, recall, etc.) excluded. Source applies lemma normalization, stop-word/instruction filtering and publication thresholds. Missing rows do not mean zero occurrences. Per-paper word coverage is unavailable; no invented rates. Counts were not re-extracted from every original volume.
+https://github.com/eugenewang5425/ielts-corpus-lab
+IELTS Corpus Lab original aggregate data and code: Copyright (c) 2026 Eugene Wang; MIT License (see project LICENSE). No original Cambridge passages/audio/images/keys are redistributed here.
+
+GEPT: frequency ranking withdrawn pending a sufficient verifiable retired-test corpus. Course vocabulary remains available alphabetically.
+https://www.gept.org.tw/faq/FAQ_Show.asp?SearchID=141
+
+Only derived word counts and references are bundled. Original passages and exam images collected during analysis are not included in this release's vocabulary frequency data.

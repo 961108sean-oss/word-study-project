@@ -1,0 +1,149 @@
+背單字程式字表核對 — 2026-11-08
+
+教育部課綱表一、表二已全數核對；本程式將括號或斜線中的不同詞形分列，因此卡片數不必等於原表詞條數。保留原字表的原始順序與索引，新增詞附加到尾端；顯示順序另依級別及字母安排，星號和學習紀錄的來源 ID 不變。
+技高課綱的常用3500字是教材選字原則，不是獨立公布的固定統測3500詞目清單。統測課程是自編練習範圍，包含國中小字表、大考中心第1至4級、既有詞目及106至115年題文補充。
+全民英檢逐級、逐字母及全部分頁核對 LTTC 參考字表。只使用公開詞目與級數事實，中文釋義沿用 ECDICT 與本程式補訂，不複製 LTTC 的完整中文解釋、例句與音檔。
+托福、雅思已核對 ECDICT 的對應標籤，補入原先文字過濾漏掉的詞形、片語與專名。這些標籤不是考試官方完整字表。多益保留現有職場主題選字，並核對沒有固定詞數截斷；沒有證據可宣稱官方完整範圍或歷屆出題率。
+高中六級由原官方詞彙表逐列擷取，原擷取報告 missing 為空，本次未改動六級詞條。
+
+{
+  "moeBasicEntries": 1211,
+  "moeOtherEntries": 794,
+  "moeVariants": 2068,
+  "geptRows": 15864,
+  "geptUnique": 7824,
+  "geptLevels": {
+    "0": 2216,
+    "1": 2536,
+    "2": 3072
+  },
+  "historicalDocuments": [
+    "tcte-106-questionUrl.sorted.txt",
+    "tcte-107-questionUrl.sorted.txt",
+    "tcte-108-questionUrl.sorted.txt",
+    "tcte-109-questionUrl.sorted.txt",
+    "tcte-110-questionUrl.sorted.txt",
+    "tcte-111-questionUrl.sorted.txt",
+    "tcte-112-questionUrl.sorted.txt",
+    "tcte-113-questionUrl.sorted.txt",
+    "tcte-114-questionUrl.sorted.txt",
+    "tcte-115-questionUrl.sorted.txt"
+  ],
+  "historicalAdditionalCandidates": 1367,
+  "missingDefinitions": [],
+  "courses": [
+    {
+      "id": "ceec-1",
+      "before": 1002,
+      "after": 1002,
+      "bands": {
+        "0": 1002
+      }
+    },
+    {
+      "id": "ceec-2",
+      "before": 999,
+      "after": 999,
+      "bands": {
+        "0": 999
+      }
+    },
+    {
+      "id": "ceec-3",
+      "before": 1000,
+      "after": 1000,
+      "bands": {
+        "0": 1000
+      }
+    },
+    {
+      "id": "ceec-4",
+      "before": 1000,
+      "after": 1000,
+      "bands": {
+        "0": 1000
+      }
+    },
+    {
+      "id": "ceec-5",
+      "before": 1002,
+      "after": 1002,
+      "bands": {
+        "0": 1002
+      }
+    },
+    {
+      "id": "ceec-6",
+      "before": 1001,
+      "after": 1001,
+      "bands": {
+        "0": 1001
+      }
+    },
+    {
+      "id": "cap-core-v1",
+      "before": 1199,
+      "after": 2193,
+      "bands": {
+        "2": 125,
+        "0": 1275,
+        "1": 793
+      }
+    },
+    {
+      "id": "tcte-core-v1",
+      "before": 1499,
+      "after": 4484,
+      "bands": {
+        "1": 2242,
+        "0": 2068,
+        "3": 40,
+        "2": 134
+      }
+    },
+    {
+      "id": "toeic-core-v1",
+      "before": 4286,
+      "after": 4286,
+      "bands": {
+        "0": 1797,
+        "1": 1005,
+        "2": 710,
+        "3": 774
+      }
+    },
+    {
+      "id": "toefl-core-v1",
+      "before": 7049,
+      "after": 7099,
+      "bands": {
+        "1": 1423,
+        "0": 840,
+        "2": 1814,
+        "3": 3022
+      }
+    },
+    {
+      "id": "ielts-core-v1",
+      "before": 5113,
+      "after": 5194,
+      "bands": {
+        "0": 1240,
+        "2": 1515,
+        "1": 1288,
+        "3": 1151
+      }
+    },
+    {
+      "id": "gept-core-v1",
+      "before": 6173,
+      "after": 8087,
+      "bands": {
+        "0": 2216,
+        "1": 2536,
+        "3": 263,
+        "2": 3072
+      }
+    }
+  ]
+}

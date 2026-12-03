@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base target="_top">
+  <title>雲端單字管理｜背單字程式</title>
+  <style>
+:root {
+  color-scheme: light;
+  --bg: #f8f9fc; --panel: #fff; --text: #273248; --muted: #576177;
+  --line: #e1e5ee; --accent: #5949ae; --accent-soft: #eeebfb;
+  --mint: #e1f1eb; --green: #216853; --shadow: 0 8px 30px #252e4610;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
+[hidden] { display: none !important; }
+button, input, textarea { font: inherit; }
+button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
+button, a { touch-action: manipulation; }
+a { color: var(--accent); }
+button { cursor: pointer; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; min-height: 42px; padding: 8px 14px; font-weight: 650; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .55; cursor: default; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid #8172d2; outline-offset: 3px; }
+.primary { color: #fff; background: var(--accent); border-color: var(--accent); padding-inline: 18px; }
+.danger { color: #fff; background: #a12744; border-color: #a12744; }
+.top { background: var(--panel); border-bottom: 1px solid var(--line); }
+.top-inner { max-width: 1120px; margin: auto; padding: 12px 28px; min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; color: var(--text); white-space: nowrap; text-decoration: none; }
+.brandmark { display: grid; place-items: center; width: 39px; height: 39px; border-radius: 12px; color: #fff; background: var(--accent); font-size: 22px; }
+nav { display: flex; gap: 8px; }
+nav a { padding: 7px 11px; color: var(--muted); text-decoration: none; border-radius: 10px; font-weight: 700; white-space: nowrap; }
+nav a[aria-current=page] { color: var(--accent); background: var(--accent-soft); }
+main { max-width: 1120px; margin: auto; padding: 32px 28px 42px; }
+main.study { max-width: 880px; }
+.intro { min-height: 140px; border-radius: 19px; background: var(--mint); border: 1px solid #cce6dc; padding: 22px 26px; display: flex; justify-content: space-between; gap: 20px; align-items: center; }
+.intro h1 { margin: 1px 0 0; font-size: clamp(31px, 4vw, 43px); letter-spacing: -.035em; line-height: 1.2; }
+.eyebrow { margin: 0; color: var(--green); font-size: 13px; font-weight: 800; }
+.sub { margin: 8px 0 0; color: #34594f; }
+.toolbar { margin-top: 23px; display: flex; gap: 10px; }
+input, textarea { width: 100%; min-width: 0; color: inherit; background: #fff; border: 1px solid #c8cfe1; border-radius: 10px; padding: 9px 12px; }
+textarea { resize: vertical; }
+.toolbar input { flex: 1; }
+.toolbar button { white-space: nowrap; }
+.board-header { margin-top: 17px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.board-header h2, .board-header p { margin: 0; }
+.board-header h2 { font-size: 19px; }
+.board-header p, #count { color: var(--muted); font-size: 13px; }
+#count { margin-left: 4px; letter-spacing: .02em; }
+.notice { margin: 5px 0 8px; color: var(--green); font-size: 14px; }
+.notice:empty, .error:empty { display: none; }
+.notice.problem, .error { color: #9b2443; }
+.word-grid { list-style: none; padding: 0; margin: 12px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 242px), 1fr)); gap: 12px; }
+.word { display: flex; flex-direction: column; min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 13px 16px; box-shadow: var(--shadow); }
+.word h3 { font-size: 24px; line-height: 1.25; margin: 0 0 5px; color: #232a47; overflow-wrap: anywhere; }
+.word p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.word .word-pos { color: var(--accent); font-size: 13px; font-weight: 700; display: inline-block; padding-right: 6px; }
+.word .actions { margin-top: auto; padding-top: 10px; justify-content: flex-start; }
+.word button { min-height: 35px; font-size: 13px; padding: 5px 11px; }
+.word .remove { color: #9b2443; }
+.actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+.empty { margin: 12px 0; border: 1px dashed #bdc6dc; border-radius: 12px; padding: 18px; color: var(--muted); }
+dialog { border: 1px solid var(--line); border-radius: 17px; padding: 23px; width: min(440px, calc(100vw - 25px)); max-height: calc(100vh - 24px); overflow: auto; box-shadow: 0 28px 75px #1d234348; }
+dialog::backdrop { background: #17214283; }
+dialog h2 { margin: 0 0 12px; color: var(--text); }
+dialog label { display: grid; gap: 4px; margin-bottom: 10px; font-weight: 700; color: var(--text); }
+dialog label input, dialog label textarea { font-weight: 400; }
+.error { margin: 6px 0 12px; font-size: 14px; }
+.study-deck { margin-block: 15px; }
+.card-top { display: flex; justify-content: space-between; align-items: center; color: var(--muted); margin-bottom: 9px; }
+.flashcard { display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; min-height: 240px; width: 100%; background: #fff; border-color: #e1d9f8; border-radius: 20px; box-shadow: var(--shadow); padding: 19px 18px 28px; text-align: center; overflow-wrap: anywhere; transition: background-color .16s ease; }
+.flashcard.flipped { background: var(--accent-soft); }
+.flashcard span { color: var(--muted); font-size: 14px; }
+.flashcard strong { font-size: clamp(29px, 6vw, 58px); line-height: 1.2; margin: 13px 0 5px; width: 100%; white-space: pre-wrap; }
+.flashcard small { position: absolute; bottom: 10px; font-size: 12px; color: var(--muted); font-weight: 500; }
+.flashcard em { font-size: 15px; color: var(--accent); }
+.flash-controls, .recall-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 9px; }
+.session-note { color: var(--green); text-align: center; margin-bottom: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.app-link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 13px; border-radius: 10px; text-decoration: none; font-weight: 700; white-space: nowrap; }
+.exchange { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-top: 16px; }
+.exchange h2 { font-size: 22px; margin: 0 0 5px; }
+.exchange p { margin: 0 0 12px; }
+.exchange label { display: block; font-weight: 700; margin-bottom: 4px; }
+.exchange .actions { justify-content: flex-start; margin-bottom: 8px; }
+.exchange .exchange-status { color: var(--muted); min-height: 1.5em; margin-top: 8px; }
+@media (max-width: 560px) {
+  body { font-size: 15px; }
+  .top-inner, main { padding-inline: 14px; }
+  .top-inner { min-height: 58px; gap: 5px; }
+  .brand { gap: 6px; font-size: 14px; }
+  .brandmark { width: 29px; height: 29px; font-size: 17px; border-radius: 8px; }
+  nav { gap: 2px; }
+  nav a { padding: 6px; font-size: 13px; }
+  main { padding-top: 18px; }
+  .intro { padding: 16px; flex-wrap: wrap; gap: 10px; min-height: auto; }
+  .toolbar { margin-top: 15px; }
+  .flashcard { min-height: 215px; }
+  input, textarea { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .flashcard { transition: none; } }
+</style>
+
+</head>
+<body data-page="library" data-preview="<?= preview ? 'yes' : 'no' ?>">
+  <header class="top"><div class="top-inner">
+    <a class="brand" href="<?= baseUrl ?>?page=library"><span class="brandmark">字</span><span>背單字程式</span></a>
+    <nav aria-label="主要選單">
+      <a aria-current="page" href="<?= baseUrl ?>?page=library">單字管理</a>
+      <a href="<?= baseUrl ?>?page=study">單字交換</a>
+    </nav>
+  </div></header>
+  <main>
+    <section class="intro">
+      <div><p class="eyebrow">Google 試算表</p><h1>雲端單字管理</h1><p class="sub">整理單字，再從單字交換頁帶進完整 App。</p></div>
+      <button class="primary" id="new-word" type="button" disabled>＋ 新增單字</button>
+    </section>
+    <div class="toolbar">
+      <label class="sr-only" for="search">搜尋單字、中文或詞性</label>
+      <input id="search" type="search" placeholder="搜尋英文、中文或詞性" autocomplete="off">
+      <button id="refresh" type="button">重新讀取</button>
+    </div>
+    <div class="board-header"><h2>單字列表 <span id="count"></span></h2><p id="connection"></p></div>
+    <p class="notice" id="notice" role="status"></p>
+    <ul id="word-list" class="word-grid" aria-label="單字列表" aria-busy="true"></ul>
+    <p id="empty" class="empty" hidden></p>
+  </main>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="word-form">
+      <h2 id="editor-title"></h2>
+      <label>英文單字<input name="term" required maxlength="80" autocomplete="off" autofocus></label>
+      <label>中文釋義<textarea name="definition" required maxlength="160" rows="2"></textarea></label>
+      <label>詞性（選填）<input name="pos" maxlength="24" placeholder="例：v.、n.、adj." autocomplete="off"></label>
+      <p id="editor-error" role="alert" class="error"></p>
+      <div class="actions"><button type="button" data-close>取消</button><button class="primary" type="submit">儲存</button></div>
+    </form>
+  </dialog>
+  <dialog id="remove-dialog" aria-labelledby="remove-title">
+    <form id="remove-form">
+      <h2 id="remove-title">刪除單字？</h2>
+      <p>確定要刪除 <strong id="remove-word"></strong> 嗎？</p>
+      <p id="remove-error" role="alert" class="error"></p>
+      <div class="actions"><button type="button" data-close autofocus>取消</button><button class="danger" type="submit">刪除</button></div>
+    </form>
+  </dialog>
+  <script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+
+// V1.8.2 app.js: shuffle、normalize。保留原有洗牌與搜尋字串規則。
+const shuffle=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
+const normalize=s=>s.trim().toLowerCase().replace(/[.,!?，。！？]/g,'').replace(/\s+/g,' ');
+
+const preview = document.body.dataset.preview === 'yes';
+const sourceLabel = preview ? '本機預覽' : 'Google 試算表';
+const listPage = document.body.dataset.page === 'library';
+const state = {words: [], filter: '', busy: false, ready: false,
+  index: 0, flip: false, grades: new Map(), editing: null, removing: null};
+
+async function rpc(action, input = null) {
+  let result;
+  try {
+    if (preview) {
+      const response = await fetch('/rpc', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({action, input})
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      result = await response.json();
+    } else {
+      result = await new Promise((resolve, reject) => {
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)
+          .runWordAction(action, input);
+      });
+    }
+  } catch {
+    const error = new Error('連線失敗，請重新讀取確認。');
+    error.code = 'TRANSPORT';
+    throw error;
+  }
+  if (!result.ok) {
+    const error = new Error(result.message);
+    error.code = result.code;
+    throw error;
+  }
+  return result;
+}
+
+function setNotice(message, problem = false) {
+  $('notice').textContent = message;
+  $('notice').classList.toggle('problem', problem);
+}
+
+function setBusy(busy) {
+  state.busy = busy;
+  $('refresh').disabled = busy;
+  if (listPage) {
+    $('new-word').disabled = busy || !state.ready;
+    $('word-list').setAttribute('aria-busy', String(busy));
+    for (const el of document.querySelectorAll('#word-list button, dialog [type=submit]')) {
+      el.disabled = busy || !state.ready;
+    }
+    for (const el of document.querySelectorAll('dialog [data-close]')) el.disabled = busy;
+  }
+}
+
+async function loadWords(message) {
+  if (state.busy) return;
+  setBusy(true);
+  setNotice('讀取中…');
+  try {
+    const data = await rpc('list');
+    state.words = data.words;
+    state.ready = true;
+    state.index = 0;
+    state.flip = false;
+    const ids = new Set(state.words.map(word => word.id));
+    for (const id of state.grades.keys()) if (!ids.has(id)) state.grades.delete(id);
+    render();
+    setNotice(message || '');
+  } catch (error) {
+    state.ready = false;
+    render();
+    setNotice(error.message, true);
+  } finally {
+    setBusy(false);
+  }
+}
+
+function make(tag, label, className) {
+  const el = document.createElement(tag);
+  if (label !== undefined) el.textContent = label;
+  if (className) el.className = className;
+  return el;
+}
+
+function makeButton(label, onClick, accessName, className) {
+  const button = make('button', label, className);
+  button.type = 'button';
+  if (accessName) button.setAttribute('aria-label', accessName);
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+function renderLibrary() {
+  const needle = normalize(state.filter);
+  const matches = state.words.filter(word =>
+    normalize([word.term, word.definition, word.pos].join(' ')).includes(needle));
+  $('count').textContent = state.ready ? matches.length + ' 張' : '';
+  const fragment = document.createDocumentFragment();
+  for (const word of matches) {
+    const row = make('li', undefined, 'word');
+    const description = make('p');
+    if (word.pos) description.append(make('span', word.pos, 'word-pos'));
+    description.append(document.createTextNode(word.definition));
+    const buttons = make('div', undefined, 'actions');
+    buttons.append(
+      makeButton('編輯', () => openEditor(word), '編輯 ' + word.term),
+      makeButton('刪除', () => openRemove(word), '刪除 ' + word.term, 'remove')
+    );
+    row.append(make('h3', word.term), description, buttons);
+    fragment.append(row);
+  }
+  $('word-list').replaceChildren(fragment);
+  $('empty').hidden = !state.ready || matches.length > 0;
+  $('empty').textContent = state.filter ? '沒有符合搜尋的單字。' : '還沒有單字。按「新增單字」開始。';
+  setBusy(state.busy);
+}
+
+function openEditor(word = null) {
+  if (state.busy || !state.ready) return;
+  state.editing = word;
+  const form = $('word-form');
+  form.reset();
+  for (const key of ['term', 'definition', 'pos']) form.elements[key].value = word?.[key] || '';
+  $('editor-title').textContent = word ? '編輯單字' : '新增單字';
+  $('editor-error').textContent = '';
+  $('editor').showModal();
+}
+
+function openRemove(word) {
+  if (state.busy || !state.ready) return;
+  state.removing = word;
+  $('remove-word').textContent = word.term;
+  $('remove-error').textContent = '';
+  $('remove-dialog').showModal();
+}
+
+async function mutate(action, input, dialog, errorElement, successMessage) {
+  if (state.busy || !state.ready) return;
+  setBusy(true);
+  errorElement.textContent = '';
+  try {
+    const result = await rpc(action, input);
+    state.words = result.words;
+    // 清除搜尋讓新增、改名或刪除後的清單反映最新狀態。
+    state.filter = '';
+    $('search').value = '';
+    dialog.close();
+    renderLibrary();
+    setNotice(successMessage);
+    $('new-word').focus();
+  } catch (error) {
+    errorElement.textContent = error.message;
+    if (['MISSING', 'STALE', 'STORAGE', 'TRANSPORT'].includes(error.code)) state.ready = false;
+  } finally {
+    setBusy(false);
+  }
+}
+
+function startLibrary() {
+  $('new-word').addEventListener('click', () => openEditor());
+  $('search').addEventListener('input', event => {
+    state.filter = event.currentTarget.value;
+    renderLibrary();
+  });
+  for (const dialog of document.querySelectorAll('dialog')) {
+    dialog.querySelector('[data-close]').addEventListener('click', () => {
+      if (!state.busy) dialog.close();
+    });
+    dialog.addEventListener('cancel', event => {
+      if (state.busy) event.preventDefault();
+    });
+  }
+  $('word-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const fields = event.currentTarget.elements;
+    const input = Object.fromEntries(['term', 'definition', 'pos'].map(key => [key, fields[key].value]));
+    if (state.editing) Object.assign(input, {id: state.editing.id, revision: state.editing.revision});
+    mutate(state.editing ? 'update' : 'create', input, $('editor'), $('editor-error'),
+      state.editing ? '已更新單字' : '已新增單字');
+  });
+  $('remove-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const {id, revision} = state.removing;
+    mutate('delete', {id, revision}, $('remove-dialog'), $('remove-error'), '已刪除單字');
+  });
+}
+
+function renderStudy() {
+  const word = state.words[state.index];
+  $('total').textContent = state.ready ? state.words.length + ' 張單字卡' : '';
+  $('deck').hidden = !state.ready || !word;
+  $('empty').hidden = !state.ready || !!word;
+  if (!state.ready || !word) return;
+  $('progress').textContent = (state.index + 1) + ' / ' + state.words.length;
+  $('flip').classList.toggle('flipped', state.flip);
+  $('flip').setAttribute('aria-pressed', String(state.flip));
+  $('side').textContent = state.flip ? '中文釋義' : '英文單字';
+  $('card-text').textContent = state.flip ? word.definition : word.term;
+  $('pos').textContent = word.pos;
+  $('spoken-card').textContent = $('side').textContent + '，' + $('card-text').textContent;
+  const values = [...state.grades.values()];
+  $('session-note').textContent = values.length
+    ? '這次練習　已記住 ' + values.filter(Boolean).length + ' 張　還不熟 ' + values.filter(v => !v).length + ' 張'
+    : '';
+}
+
+function moveCard(delta) {
+  if (!state.words.length) return;
+  // 改用試算表載入的牌組，保留 1.8.2 取餘數循環與換卡回正面。
+  state.index = (state.index + delta + state.words.length) % state.words.length;
+  state.flip = false;
+  renderStudy();
+}
+
+function startStudy() {
+  $('flip').addEventListener('click', () => { state.flip = !state.flip; renderStudy(); });
+  $('next').addEventListener('click', () => moveCard(1));
+  $('prev').addEventListener('click', () => moveCard(-1));
+  $('shuffle').addEventListener('click', () => {
+    state.words = shuffle(state.words); state.index = 0; state.flip = false; renderStudy();
+  });
+  function rate(known) {
+    const word = state.words[state.index];
+    if (!word) return;
+    state.grades.set(word.id, known);
+    moveCard(1);
+  }
+  $('know').addEventListener('click', () => rate(true));
+  $('again').addEventListener('click', () => rate(false));
+}
+
+function render() {
+  $('connection').textContent = sourceLabel;
+  if (listPage) renderLibrary();
+  else renderStudy();
+}
+
+if (listPage) startLibrary();
+else startStudy();
+
+$('refresh').addEventListener('click', () => loadWords('已重新讀取單字'));
+window.addEventListener('pageshow', event => { if (event.persisted) loadWords(); });
+loadWords();
+</script>
+
+</body>
+</html>
