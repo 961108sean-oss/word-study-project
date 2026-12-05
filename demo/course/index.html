@@ -133,22 +133,23 @@ select { color: var(--text); background: var(--panel); border: 1px solid var(--l
 
 <script src="./preview-adapter.js"></script>
 </head>
-<body data-page="library" data-preview="no">
+<body data-page="library" data-view="history" data-preview="no">
   <header class="top"><div class="top-inner">
     <a class="brand" href="./index.html"><span class="brandmark">字</span><span>背單字程式</span></a>
     <nav aria-label="主要選單">
-      <a aria-current="page" href="./index.html">學習統計</a>
+      <a id="record-nav" href="./index.html">學習統計</a>
+      <a id="catalog-nav" href="./index.html?view=words">單字庫</a>
       <a href="./practice.html">單字卡練習</a>
       <a href="./exchange.html">單字交換</a>
     </nav>
   </div></header>
   <main>
     <section class="intro">
-      <div><h1>學習統計</h1></div>
+      <div><h1 id="dashboard-title">學習統計</h1></div>
       <a class="primary app-link" href="./practice.html?mode=weak">練習不熟單字</a>
     </section>
     <div class="exchange" aria-label="公開試用"><strong>公開試用</strong><p>操作存在這個瀏覽器。範例工作表供檢視。</p><a href="https://docs.google.com/spreadsheets/d/1Uw-nYKb-_M08hxJ0aiJEp2-IJTFrvYtqbNwNFgSlvkg/edit?gid=0#gid=0" target="_blank" rel="noopener">公開 Google 試算表 ↗</a></div>
-    <section class="exchange" aria-labelledby="all-history-title">
+    <section class="exchange" id="app-history" aria-labelledby="all-history-title">
       <h2 id="all-history-title">完整 App 已學單字 <span id="all-history-count"></span></h2>
       <p>在完整版的「學習紀錄」匯出已學單字，再把檔案匯入這裡。</p>
       <div class="actions">
@@ -165,7 +166,7 @@ select { color: var(--text); background: var(--panel); border: 1px solid var(--l
       </div>
       <div class="actions"><button id="history-back" hidden>上一頁</button><span id="history-page"></span><button id="history-more" hidden>下一頁</button></div>
     </section>
-    <h2>試算表單字庫</h2>
+    <h2 id="practice-history-title">課程版作答紀錄</h2>
     <dl class="summary-strip" aria-label="試算表單字卡統計">
       <div><dt>不熟 1～2 分</dt><dd id="count-weak">—</dd></div>
       <div><dt>還在熟悉 3 分</dt><dd id="count-learning">—</dd></div>
@@ -177,11 +178,11 @@ select { color: var(--text); background: var(--panel); border: 1px solid var(--l
       <label class="sr-only" for="search">搜尋單字、中文或詞性</label>
       <input id="search" type="search" placeholder="搜尋英文、中文或詞性" autocomplete="off">
       <label class="sr-only" for="score-filter">依熟悉度篩選</label>
-      <select id="score-filter"><option value="all">全部單字</option><option value="weak">不熟</option><option value="learning">還在熟悉</option><option value="familiar">熟悉</option><option value="new">未評分</option></select>
+      <select id="score-filter"><option value="all">全部紀錄</option><option value="weak">不熟</option><option value="learning">還在熟悉</option><option value="familiar">熟悉</option><option value="new">未評分</option></select>
       <button id="refresh" type="button">重新讀取</button>
       <button id="new-word" type="button" disabled>＋ 新增單字</button>
     </div>
-    <div class="board-header"><h2>單字列表 <span id="count"></span></h2><p id="connection"></p></div>
+    <div class="board-header"><h2 id="list-heading">已練單字 <span id="count"></span></h2><p id="connection"></p></div>
     <p class="notice" id="notice" role="status"></p>
     <ul id="word-list" class="word-grid" aria-label="單字列表" aria-busy="true"></ul>
     <p id="empty" class="empty" hidden></p>
@@ -213,6 +214,7 @@ const normalize=s=>s.trim().toLowerCase().replace(/[.,!?，。！？]/g,'').repl
 
 const preview = document.body.dataset.preview === 'yes';
 const sourceLabel = preview ? '本機預覽' : '公開示範';
+const catalog = new URLSearchParams(location.search).get('view') === 'words';
 const state = {words: [], filter: '', busy: false, ready: false, editing: null, removing: null};
 
 async function rpc(action, input = null) {
@@ -304,7 +306,7 @@ function renderLibrary() {
     const band = score == null ? 'new' : score < 3 ? 'weak' : score === 3 ? 'learning' : 'familiar';
     counts[band]++;
     counts.attempts += word.rating?.attempts || 0;
-    if ((level === 'all' || level === band) &&
+    if ((catalog || word.rating) && (level === 'all' || level === band) &&
         normalize([word.term, word.definition, word.pos].join(' ')).includes(needle)) matches.push(word);
   }
   for (const [band, value] of Object.entries(counts)) {
@@ -319,7 +321,7 @@ function renderLibrary() {
     if (word.pos) description.append(make('span', word.pos, 'word-pos'));
     description.append(document.createTextNode(word.definition));
     const buttons = make('div', undefined, 'actions');
-    buttons.append(
+    if (catalog) buttons.append(
       makeButton('編輯', () => openEditor(word), '編輯 ' + word.term),
       makeButton('刪除', () => openRemove(word), '刪除 ' + word.term, 'remove')
     );
@@ -333,7 +335,8 @@ function renderLibrary() {
   }
   $('word-list').replaceChildren(fragment);
   $('empty').hidden = !state.ready || matches.length > 0;
-  $('empty').textContent = state.filter || level !== 'all' ? '沒有符合條件的單字。' : '還沒有單字。按「新增單字」開始。';
+  $('empty').textContent = state.filter || level !== 'all' ? '沒有符合條件的單字。'
+    : catalog ? '還沒有單字。按「新增單字」開始。' : '開始作答後，練過的字會出現在這裡。';
   setBusy(state.busy);
 }
 
@@ -499,8 +502,20 @@ function startHistory() {
   refreshHistory();
 }
 
+$(catalog ? 'catalog-nav' : 'record-nav').setAttribute('aria-current','page');
+$('app-history').hidden = catalog;
+$('practice-history-title').hidden = catalog;
+$('new-word').hidden = !catalog;
+$('count-unrated').parentElement.hidden = !catalog;
+$('score-filter').querySelector('[value="new"]').hidden = !catalog;
+if (catalog) {
+  document.title = '單字庫｜背單字程式';
+  $('dashboard-title').textContent = '單字庫';
+  $('list-heading').firstChild.textContent = '單字列表 ';
+  $('score-filter').querySelector('[value="all"]').textContent = '全部單字';
+}
 startLibrary();
-startHistory();
+if (!catalog) startHistory();
 
 $('refresh').addEventListener('click', () => loadWords('已重新讀取單字'));
 window.addEventListener('pageshow', event => { if (event.persisted) loadWords(); });

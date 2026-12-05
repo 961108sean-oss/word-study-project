@@ -64,6 +64,7 @@ function doGet(event) {
   template.baseUrl = ScriptApp.getService().getUrl();
   template.preview = false;
   template.weakMode = params.mode === 'weak';
+  template.catalogMode = params.view === 'words';
   return template.evaluate()
     .setTitle(titles[page] + '｜背單字程式')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
@@ -354,7 +355,7 @@ function importAppHistory_(book, history, input) {
         entry.sources.some(source => typeof source !== 'string') ||
         !Number.isSafeInteger(entry.attempts) || entry.attempts < 0 ||
         !Number.isSafeInteger(entry.correct) || entry.correct < 0 || entry.correct > entry.attempts ||
-        !Number.isSafeInteger(entry.lastAt) || entry.lastAt <= 0 || entry.lastAt > 8_640_000_000_000_000) {
+        !Number.isSafeInteger(entry.lastAt) || entry.lastAt <= 0 || entry.lastAt > 8640000000000000) {
       throw new WordAppError('INPUT', '學習紀錄中有一筆無法讀取。請重新從完整 App 匯出。');
     }
     const id = key(entry.term);
