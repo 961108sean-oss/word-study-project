@@ -1,6 +1,8 @@
 const TAB_NAME = 'Words';
 const WORD_HEADERS = ['ID', 'English', '中文', '詞性', '更新時間', '版本'];
 const SCORE_TAB = 'Familiarity';
+const HISTORY_TAB = 'AppHistory';
+const HISTORY_HEADERS = ['英文', '中文', '教材', '作答次數', '答對次數', '最近學習'];
 const SCORE_HEADERS = ['單字 ID', '熟悉度', '練習次數', '評分時間', '評分版本'];
 const EXAMPLES = [
   ['adapt', '適應', 'v.'],
@@ -283,15 +285,70 @@ function checkPracticeAnswer_(answer, term, previous) {
   return {correct, score};
 }
 
+function readAppHistory_(sheet) {
+  if (!sheet || sheet.getLastRow() === 0) return [];
+  const values = sheet.getRange(1, 1, sheet.getLastRow(), HISTORY_HEADERS.length).getValues();
+  if (values[0].some((value, i) => value !== HISTORY_HEADERS[i])) {
+    throw new WordAppError('FORMAT', 'AppHistory 工作表的欄名不符。');
+  }
+  return values.slice(1)
+    .filter(row => typeof row[0] === 'string' && row[0].trim())
+    .map(([term, definition, sources, attempts, correct, lastAt]) =>
+      ({term, definition, sources, attempts, correct, lastAt:Number(lastAt)}));
+}
+
+function importAppHistory_(book, history, input) {
+  if (!input || input.format !== 'wordstudy-history-v1' || !Array.isArray(input.words) ||
+      !input.words.length || input.words.length > 600) {
+    throw new WordAppError('INPUT', '請匯入完整 App 匯出的已學單字檔。');
+  }
+  const key = value => value.trim().toLowerCase().replace(/\s+/g, ' ');
+  const asText = value => /^[=+\-@]/.test(value) ? "'" + value : value;
+  const merged = new Map(history.map(item => [key(item.term), item]));
+  for (const entry of input.words) {
+    if (typeof entry?.term !== 'string' || !entry.term.trim() || entry.term.length > 250 ||
+        typeof entry.definition !== 'string' || !Array.isArray(entry.sources) ||
+        entry.sources.some(source => typeof source !== 'string') ||
+        !Number.isSafeInteger(entry.attempts) || entry.attempts < 0 ||
+        !Number.isSafeInteger(entry.correct) || entry.correct < 0 || entry.correct > entry.attempts ||
+        !Number.isSafeInteger(entry.lastAt) || entry.lastAt <= 0 || entry.lastAt > 8_640_000_000_000_000) {
+      throw new WordAppError('INPUT', '學習紀錄中有一筆無法讀取。請重新從完整 App 匯出。');
+    }
+    const id = key(entry.term);
+    const existing = merged.get(id);
+    if (!existing || entry.lastAt >= existing.lastAt) {
+      merged.set(id, {
+        term:entry.term.trim(), definition:entry.definition.trim().slice(0,600),
+        sources:entry.sources.join('、').slice(0,800), attempts:entry.attempts,
+        correct:entry.correct, lastAt:entry.lastAt
+      });
+    }
+  }
+  const sheet = book.getSheetByName(HISTORY_TAB) || book.insertSheet(HISTORY_TAB);
+  const rows = [...merged.values()].map(item =>
+    [asText(item.term), asText(String(item.definition)), asText(String(item.sources)),
+     item.attempts, item.correct, item.lastAt]);
+  const capacity = sheet.getMaxRows();
+  if (rows.length + 1 > capacity) sheet.insertRowsAfter(capacity, rows.length + 1 - capacity);
+  sheet.getRange(1,1,rows.length+1,HISTORY_HEADERS.length).setValues([HISTORY_HEADERS,...rows]);
+  sheet.setFrozenRows(1);
+  SpreadsheetApp.flush();
+  return [...merged.values()];
+}
+
 // The course pages use this allowlisted RPC. Expected errors return plain data.
 function runWordAction(action, input) {
-  if (!['list', 'create', 'update', 'delete', 'import', 'answer', 'resetRating'].includes(action)) {
+  if (!['list', 'create', 'update', 'delete', 'import', 'answer', 'resetRating', 'listHistory', 'importHistory'].includes(action)) {
     return {ok: false, code: 'ACTION', message: '不支援的操作。'};
   }
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(12000)) return {ok: false, code: 'BUSY', message: '目前使用中，請稍後再試。'};
   try {
     const {book, repository} = getRepository_();
+    if (action === 'listHistory' || action === 'importHistory') {
+      const history = readAppHistory_(book.getSheetByName(HISTORY_TAB));
+      return {ok:true, history:action === 'importHistory' ? importAppHistory_(book, history, input) : history};
+    }
     const service = new WordService(repository);
     const scores = new FamiliarityRepository(book);
     let ratings = scores.list();

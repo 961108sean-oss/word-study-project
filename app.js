@@ -17,7 +17,7 @@ if(typeof settings.dark!=='boolean')settings.dark=true;
 if(typeof settings.autoRead!=='boolean')settings.autoRead=true;
 if(typeof settings.cardRandom!=='boolean')settings.cardRandom=false;
 if(typeof settings.testRandom!=='boolean')settings.testRandom=false;
-let state={page:'courses',set:null,mode:'cards',search:'',filter:'all',flip:false,index:0,deck:[],reverse:false,starsOnly:false,auto:false,session:null,modal:null,folder:'全部',listSearch:''};
+let state={page:new URLSearchParams(location.search).get('page')==='stats'?'stats':'courses' ,set:null,mode:'cards',search:'',filter:'all',flip:false,index:0,deck:[],reverse:false,starsOnly:false,auto:false,session:null,modal:null,folder:'全部',listSearch:''};
 let syncStatus=account?'連線中':'本機儲存',syncing=false,initialized=false,syncTimer,autoTimer,gameTimer,installPrompt;
 function persist(){try{localStorage.setItem(storageKey,JSON.stringify(records))}catch{toast('裝置空間不足，請立即匯出備份')} }
 let derived=null;const cardIndexes=new WeakMap();
@@ -36,7 +36,7 @@ const reviews=(set,card)=>card?(reviewIndex().byCard.get(JSON.stringify([set,car
 function progress(set,card){const origin=sourceOf(set,card),item=reviewIndex().byCard.get(JSON.stringify([origin.set,origin.card])),last=item?.last,streak=item?.level||0;const intervals=[0,day,3*day,7*day,14*day,30*day];return {level:streak,wrong:item?.wrong||0,due:!last||Date.now()>=last.at+(last.correct?intervals[Math.min(streak,5)]:60000),seen:!!last}}
 const starred=(set,card)=>{const origin=sourceOf(set,card);return records['star:'+origin.set+':'+origin.card]?.data.value||false};
 function star(set,card){const shownSet=set,shownCard=card,origin=sourceOf(set,card),value=!starred(set,card);put('star:'+origin.set+':'+origin.card,{kind:'star',value});if(state.page!=='study'){render();return}document.querySelectorAll('[data-star="'+CSS.escape(shownCard)+'"]').forEach(b=>{b.classList.toggle('on',value);b.textContent=value?'★':'☆'});const c=state.deck[state.index];if(c?.id===shownCard)document.querySelectorAll('[data-action=star-card]').forEach(b=>{b.classList.toggle('on',value);b.textContent=value?'★':'☆'});document.querySelectorAll('[data-scope=star]').forEach(b=>b.textContent='學習星號單字（'+current().cards.filter(c=>starred(shownSet,c.id)).length+'）');if(state.starsOnly)renderWords()}
-function review(card,correct){const id='review:'+uid();put(id,{kind:'review',set:card.sourceSet||state.set,card:card.sourceCard||card.id,correct,at:Date.now()});return id}
+function review(card,correct){const id='review:'+uid();put(id,{kind:'review',set:card.sourceSet||state.set,card:card.sourceCard||card.id,correct,at:Date.now(),...learnedHistory.cardDetails(card,card.sourceSet||state.set)});return id}
 function scheduleSync(){clearTimeout(syncTimer);syncTimer=setTimeout(sync,1000)}
 async function sync(){if(!account||syncing)return;const beforeSets=JSON.stringify(sets());syncing=true;syncStatus='同步中…';syncBadge();try{
  const res=await fetch('/api/sync',{cache:'no-store'});if(!res.ok)throw Error(res.status===401?'請重新登入':'無法連線');
@@ -86,7 +86,7 @@ const navIcon=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const icons={home:'⌂',courses:navIcon('<path d="M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v15M6 8h3M15 8h3"/>'),exams:navIcon('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/>'),library:navIcon('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16"/>'),stats:navIcon('<path d="M12 3v9h9A9 9 0 1 1 12 3zM16 3a7 7 0 0 1 5 5h-5z"/>'),settings:'⚙'};
 function shell(content){root.innerHTML=`<aside><a class="brand" href="#" data-action="home"><span class="brandmark">字</span><span class="brand-name">背單字程式</span></a><div class="side-label">你的學習空間</div><nav>${[['courses','課程選擇'],['exams','考古題'],['library','我的單字集'],['stats','學習紀錄']].map(([p,t])=>`<button class="nav ${state.page===p?'active':''}" data-page="${p}"><span>${icons[p]}</span>${t}${p==='library'?`<small>${librarySets().length}</small>`:''}</button>`).join('')}</nav><div class="side-label folder-label">資料夾 <button data-action="new-folder" title="建立資料夾">＋</button></div>${folderNames().map(f=>`<button class="folder-nav" data-folder="${esc(f)}"><span>▱</span>${esc(f)}</button>`).join('')}<div class="side-bottom"><div class="profile"><b>${account||window.__wordstudyLocalOnly?'字':'訪'}</b><div><strong>${account?'我的學習帳號':window.__wordstudyLocalOnly?'本機使用':'訪客模式'}</strong><small>${account?'跨裝置同步已啟用':window.__wordstudyLocalOnly?'本機儲存':'登入以啟用同步'}</small></div></div></div></aside><div class="workspace"><header><div class="breadcrumb">我的學習空間 <span>/</span> ${state.page==='study'?esc(current()?.title||'學習'):({courses:'課程選擇',exams:'考古題',home:'今日練習',library:'我的單字集',stats:'學習紀錄',settings:'設定與備份'})[state.page]}</div><div class="header-right"><button id="sync" class="sync" data-action="sync"></button><button class="avatar" data-page="settings" aria-label="${window.__wordstudyLocalOnly?'設定':'帳號設定'}">字</button></div></header><main>${content}</main></div><div id="modal-root"></div>`;syncBadge();bind();if(state.modal)renderModal()}
 function applyTheme(){document.documentElement.dataset.theme=settings.dark?'dark':'light';const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute('content',settings.dark?'#1b1e28':'#f8f9fc')}
-function render(){if(state.page!=='exams')window.wordstudyPauseMockAudio?.();applyTheme();if(state.page==='courses'||state.page==='exams'){clearTimers();return window.wordstudyCatalogUI.render(state.page)}if(state.page==='study')return renderStudy();if(state.page==='stats'){renderStats();return window.wordstudyCatalogUI.renderStats()}if(state.page==='settings')return renderSettings();renderHome()}
+function render(){if(state.page!=='exams')window.wordstudyPauseMockAudio?.();applyTheme();if(state.page==='courses'||state.page==='exams'){clearTimers();return window.wordstudyCatalogUI.render(state.page)}if(state.page==='study')return renderStudy();if(state.page==='stats'){renderStats();learnedHistory.render();return window.wordstudyCatalogUI.renderStats()}if(state.page==='settings')return renderSettings();renderHome()}
 function setCard(s){const known=s.cards.filter(c=>progress(s.id,c.id).level>=3).length,seen=s.cards.filter(c=>progress(s.id,c.id).seen).length;return `<article class="set-card ${s.color==='peach'?'peach':'mint'}"><div class="set-top"><span class="set-icon">${s.color==='peach'?'文':'Aa'}</span><button class="icon-btn" data-edit="${esc(s.id)}" aria-label="編輯 ${esc(s.title)}">⋯</button></div>${s.folder?`<span class="eyebrow">${esc(s.folder)}</span>`:''}<h3><button data-open="${esc(s.id)}">${esc(s.title)}</button></h3>${!s.course&&s.subtitle?`<p>${esc(s.subtitle)}</p>`:''}<div class="set-meta"><span>${s.cards.length} 個單字</span><span>英語 → 中文</span></div><div class="progress-track"><i style="width:${s.cards.length?known/s.cards.length*100:0}%"></i></div><div class="set-foot"><small>${known?'已熟悉 '+known+' 個':seen?'已練習 '+seen+' 個':''}</small><button data-open="${esc(s.id)}">${seen?'繼續學習':'開始學習'} <span>↗</span></button></div></article>`}
 function renderHome(){if(state.filter==='folders')return renderFolders();clearTimers();const st=state.page==='home'?stats():null;let list=librarySets().filter(s=>(state.folder==='全部'||s.folder===state.folder)&&(!state.search||(s.title+' '+s.subtitle+' '+s.cards.map(c=>c.term+' '+c.definition).join(' ')).toLowerCase().includes(state.search.toLowerCase())));if(state.filter==='star')list=list.filter(s=>s.cards.some(c=>starred(s.id,c.id)));if(state.filter==='learning'){const recent=recentTimes();list=list.filter(s=>recent.has(s.id)).sort((a,b)=>recent.get(b.id)-recent.get(a.id));}shell(`<div class="page-title"><div><h1>${state.page==='library'?(state.folder==='全部'?'我的單字集':esc(state.folder)):'今日練習'}${state.page==='library'?` <span class="library-count">${list.length}</span>`:''}</h1></div><div class="mobile-create"><button class="primary" data-action="import">匯入單字</button><button data-action="new">建立單字集</button></div></div>${state.page==='home'?`<section class="stats-row"><div><span class="stat-icon lavender">▤</span><p>收藏單字<strong>${st.total}<small> 個</small></strong></p></div><div><span class="stat-icon green">✓</span><p>已熟悉<strong>${st.mastered}<small> 個</small></strong></p></div><div><span class="stat-icon orange">◷</span><p>等待複習<strong>${st.due}<small> 個</small></strong></p></div><div><span class="stat-icon pink">♧</span><p>連續練習<strong>${st.streak}<small> 天</small></strong></p></div></section>`:''}<section>${state.page==='library'?'':`<div class="section-head"><div><h2>${state.folder==='全部'?'我的單字集':esc(state.folder)} <span>${librarySets().length}</span></h2></div><button class="text-btn" data-action="import">↓ 匯入單字</button></div>`}<div class="library-tools"><div class="tabs">${[['all','全部'],['learning','最近學習'],['folders','資料夾']].map(([k,v])=>`<button class="${state.filter===k?'selected':''}" data-filter="${k}">${v}</button>`).join('')}</div><label class="search"><span>⌕</span><input id="search" placeholder="搜尋單字集或單字" value="${esc(state.search)}"></label></div><div class="set-grid">${list.map(setCard).join('')}<button class="add-card" data-action="new"><span>＋</span><strong>建立單字集</strong></button></div>${!list.length&&state.search?'<p class="muted" role="status">找不到符合的單字集</p>':''}</section>`);const search=$('#search');search?.addEventListener('input',e=>{const pos=e.target.selectionStart;state.search=e.target.value;renderHome();$('#search').focus();$('#search').setSelectionRange(pos,pos)})}
 
@@ -140,6 +140,7 @@ function cardPartOfSpeech(c){const own=String(c.pos||'').trim(),key=String(c.ter
 function flashcard(){const c=state.deck[state.index%state.deck.length],pos=cardPartOfSpeech(c);$('#stage').innerHTML=`<div class="flash-wrap"><div class="flash-top"><span>${state.index+1} / ${state.deck.length}</span><div><button class="star ${starred(state.set,c.id)?'on':''}" data-action="star-card" aria-label="切換星號">${starred(state.set,c.id)?'★':'☆'}</button><button data-action="speak-card" aria-label="朗讀單字">${speakerIcon}</button></div></div><button class="flashcard ${state.flip?'flipped':''}" data-action="flip"><span>${state.flip?'定義':'想一想，這個單字的意思是？'}</span><strong>${esc(state.flip?answer(c):prompt(c))}</strong>${pos?`<em>${esc(pos)}</em>`:''}<small>點一下翻面 · 空白鍵也可以</small></button><div class="flash-controls"><button data-action="prev" aria-label="上一張">←</button><button class="text-btn" data-action="auto">${state.auto?'Ⅱ 暫停':'▷ 自動播放'}</button><button data-action="next" aria-label="下一張">→</button></div><div class="recall-buttons"><button data-action="again">↻ 還不熟，再看一次</button><button class="primary" data-action="know">✓ 我記住了</button></div></div>`;bind($('#stage'))}
 function flipCardFace(){
  state.flip=!state.flip;const c=state.deck[state.index],card=$('#stage .flashcard');
+ if(state.flip&&c)learnedHistory.markView(c);
  if(!c||card?.dataset.motionReady!=='true'){flashcard();return}
  card.classList.toggle('flipped',state.flip);const text=card.querySelector('strong');if(text)text.textContent=state.flip?answer(c):prompt(c);
  const label=card.querySelector(':scope>span');if(label)label.textContent=state.flip?'定義':'想一想，這個單字的意思是？';
@@ -180,7 +181,7 @@ function tile(i){const m=state.session;if(m.lock||m.selected.includes(i)||m.matc
 function renderBlast(){if(!state.session){$('#stage').innerHTML='<div class="result"><h2>限時挑戰</h2><p>選出正確的意思，答對得 100 分；答錯扣 3 秒。</p><button class="primary" data-action="start-blast">開始挑戰</button></div>';bind($('#stage'));return}const b=state.session;if(b.done){stopCardSpeech();$('#stage').innerHTML=`<div class="result"><h2>${b.score} 分</h2><p>本輪答對 ${b.score/100} 題，最佳連擊 ${b.best} 次。</p><button class="primary" data-action="restart">再挑戰</button></div>`;bind($('#stage'));return}if(!b.c){b.round=(b.round||0)+1;b.c=shuffle(state.deck)[0];b.options=shuffle([b.c,...shuffle(state.deck.filter(c=>c.id!==b.c.id&&answer(c)!==answer(b.c))).slice(0,3)])}$('#stage').innerHTML=`<div class="practice-panel blast"><div class="practice-top"><strong>ϟ ${b.score} 分</strong><strong id="blast-time"></strong><strong>連擊 ${b.combo}</strong></div>${questionHeading(b.c)}${practiceOptions(b.options,'data-blast',b.c,null)}</div>`;bind($('#stage'));clearInterval(gameTimer);const tick=()=>{const left=Math.max(0,Math.ceil((b.end-Date.now())/1000));if($('#blast-time'))$('#blast-time').textContent=left+' 秒';if(!left){clearInterval(gameTimer);b.done=true;renderBlast()}};tick();if(!b.done){gameTimer=setInterval(tick,200);readPractice(b.c,b,b.round,!state.reverse)}}
 function weakCards(){return uniqueCards().filter(({s,c})=>{const p=progress(s,c.id);return p.wrong>0&&p.level<3}).map(({s,c,origin})=>({...c,id:origin.set+'::'+origin.card,sourceSet:origin.set,sourceCard:origin.card,studySet:s}))}
 function openWeak(mode){const cards=weakCards();if(!cards.length){toast('目前沒有待加強單字');return}clearTimers();state.weakSet={id:'__weak__',title:'不熟悉單字',subtitle:'來自各單字集的待加強單字',folder:'學習紀錄',cards};state.page='study';state.set='__weak__';state.mode=mode;state.starsOnly=false;state.reverse=false;if(window.wordstudySetUI)window.wordstudySetUI.nextView='mode';resetDeck();renderStudy();const back=$('.study-heading [data-page=library]');if(back)back.onclick=()=>{clearTimers();state.page='stats';state.modal=null;render()};document.querySelectorAll('.study-actions button').forEach(b=>b.hidden=true)}
-function renderStats(){clearTimers();const st=stats(),events=st.events,weak=weakCards();const days=Array.from({length:14},(_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);const date=d.toLocaleDateString('sv-SE');return{date,n:events.filter(e=>new Date(e.at).toLocaleDateString('sv-SE')===date).length}});const max=Math.max(5,...days.map(d=>d.n));shell(`<div class="page-title"><div><h1>學習紀錄</h1></div></div><div class="stats-row"><div><p>今日練習<strong>${st.daily}<small> 次</small></strong></p></div><div><p>已熟悉<strong>${st.mastered}<small> 個</small></strong></p></div><div><p>累積作答<strong>${events.length}<small> 次</small></strong></p></div><div><p>正確率<strong>${events.length?Math.round(events.filter(e=>e.correct).length/events.length*100):0}<small> %</small></strong></p></div></div><section class="practice-panel"><h2>最近 14 天的練習</h2><div class="bar-chart">${days.map(d=>`<div title="${d.date}：${d.n} 次"><span>${d.n}</span><i style="height:${d.n/max*145+3}px"></i><small>${d.date.slice(5)}</small></div>`).join('')}</div></section><section class="practice-panel"><h2>待加強單字 <span>${weak.length}</span></h2><div class="weak-actions"><button class="primary" data-action="weak-learn" ${weak.length?'':'disabled'}>學習不熟悉單字</button><button data-action="weak-test" ${weak.length?'':'disabled'}>測驗不熟悉單字</button></div>${weak.map(c=>`<div class="word-row"><strong>${window.wordstudyLookup?.text(c.term)||esc(c.term)}</strong><span>${esc(c.definition)}</span><small>${esc(records[c.studySet]?.data.title||'課程單字')} · 答錯 ${progress(c.sourceSet,c.sourceCard).wrong} 次</small><button data-open="${c.studySet}">去練習 →</button></div>`).join('')||'<div class="empty">目前沒有待加強單字。</div>'}</section>`)}
+function renderStats(){clearTimers();const st=stats(),events=st.events,weak=weakCards();const days=Array.from({length:14},(_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);const date=d.toLocaleDateString('sv-SE');return{date,n:events.filter(e=>new Date(e.at).toLocaleDateString('sv-SE')===date).length}});const max=Math.max(5,...days.map(d=>d.n));shell(`<div class="page-title"><div><h1>學習紀錄</h1></div></div><div class="stats-row"><div><p>今日練習<strong>${st.daily}<small> 次</small></strong></p></div><div><p>已熟悉<strong>${st.mastered}<small> 個</small></strong></p></div><div><p>累積作答<strong>${events.length}<small> 次</small></strong></p></div><div><p>正確率<strong>${events.length?Math.round(events.filter(e=>e.correct).length/events.length*100):0}<small> %</small></strong></p></div></div><section class="practice-panel"><h2>最近 14 天的練習</h2><div class="bar-chart">${days.map(d=>`<div title="${d.date}：${d.n} 次"><span>${d.n}</span><i style="height:${d.n/max*145+3}px"></i><small>${d.date.slice(5)}</small></div>`).join('')}</div></section><section class="practice-panel" id="all-learned-panel"></section><section class="practice-panel"><h2>待加強單字 <span>${weak.length}</span></h2><div class="weak-actions"><button class="primary" data-action="weak-learn" ${weak.length?'':'disabled'}>學習不熟悉單字</button><button data-action="weak-test" ${weak.length?'':'disabled'}>測驗不熟悉單字</button></div>${weak.map(c=>`<div class="word-row"><strong>${window.wordstudyLookup?.text(c.term)||esc(c.term)}</strong><span>${esc(c.definition)}</span><small>${esc(records[c.studySet]?.data.title||'課程單字')} · 答錯 ${progress(c.sourceSet,c.sourceCard).wrong} 次</small><button data-open="${c.studySet}">去練習 →</button></div>`).join('')||'<div class="empty">目前沒有待加強單字。</div>'}</section>`)}
 function renderSettings(){clearTimers();shell(`<div class="page-title"><div><h1>設定與備份</h1></div></div><section class="settings-grid">${window.__wordstudyLocalOnly?'':`<div class="practice-panel"><h2>帳號與跨裝置同步</h2><p>${account?esc(account.name):'登入後，手機和電腦會共用你的單字集、星號與練習紀錄。'}</p>${account?'<button class="primary" data-action="sync">立即同步</button><a class="text-btn" href="/signout-with-chatgpt?return_to=%2F" target="_top">登出</a>':'<a class="primary" href="/signin-with-chatgpt?return_to=%2F" target="_top">使用 ChatGPT 帳號登入</a>'}<p class="muted">離線修改會保留在目前裝置。上線後自動同步；同時編輯的單字集會保留衝突副本。</p><div class="sync-details">${esc(syncStatus)}</div></div>`}<div class="practice-panel"><h2>練習偏好</h2><label class="setting-row">深色模式<input type="checkbox" id="dark" ${settings.dark?'checked':''}></label><label class="setting-row">自動朗讀英文<input type="checkbox" id="auto-read" ${settings.autoRead?'checked':''}></label><label class="setting-row">英文發音速度<select id="speed"><option value="0.65" ${settings.speed===.65?'selected':''}>慢速</option><option value="0.85" ${!settings.speed||settings.speed===.85?'selected':''}>適中</option><option value="1" ${settings.speed===1?'selected':''}>正常</option></select></label><p class="muted">空白鍵翻面，← → 換卡；1–4 選答案，是非題用 1、2。</p></div><div class="practice-panel"><h2>備份與搬移</h2><p>完整備份包含單字集、星號與所有練習紀錄。匯入時合併資料，已有的內容會保留。</p><button data-action="backup">↓ 匯出完整備份</button><button data-action="restore">↑ 匯入備份</button><input type="file" id="restore-file" accept="application/json" hidden><hr><h3>最近刪除</h3><div id="trash"></div><hr><button id="source-info">教材來源與授權</button></div></section>`);$('#source-info').onclick=()=>window.wordstudySources.open();$('#dark').onchange=e=>saveSetting('dark',e.target.checked);$('#auto-read').onchange=e=>saveSetting('autoRead',e.target.checked);$('#speed').onchange=e=>saveSetting('speed',Number(e.target.value));$('#restore-file').onchange=restore;const trash=$('#trash');trash.innerHTML=Object.entries(records).filter(([,r])=>r.data.kind==='set'&&r.data.deleted).map(([id,r])=>`<div class="word-row"><span>${esc(r.data.title)}</span><button data-restore="${esc(id)}">還原</button></div>`).join('')||'<p class="muted">目前沒有已刪除的單字集。</p>';trash.querySelectorAll('[data-restore]').forEach(el=>el.onclick=()=>{const id=el.dataset.restore;put(id,{...records[id].data,deleted:false});renderSettings();toast('已還原單字集')})}
 function saveSetting(k,v){settings[k]=v;persistSettings();renderSettings();applyTheme()}
 function modal(type,set){state.modal={type,set};renderModal()}
@@ -218,6 +219,117 @@ try{if(account)localStorage.setItem('wordnest-last-account',JSON.stringify(accou
 window.wordstudyImport=()=>action('import');
 window.wordstudySpeak=speak;
 window.wordstudyCatalogUI.init({shell,records:()=>records,put,openSet,progress,toast,shuffle,page:()=>state.page,navigate:p=>{state.page=p;render()}});
+const learnedHistory = (() => {
+  const date = new Intl.DateTimeFormat('zh-TW', {year:'numeric', month:'2-digit', day:'2-digit'});
+
+  function cardDetails(card, set) {
+    return {
+      term: card.term, definition: card.definition, pos: card.pos || '',
+      title: records[set]?.data.title || ''
+    };
+  }
+
+  function markView(card) {
+    const origin = sourceOf(state.set, card.id);
+    put('view:' + JSON.stringify([origin.set, origin.card]), {
+      kind:'study-view', set:origin.set, card:origin.card, at:Date.now(),
+      ...cardDetails(card, origin.set)
+    });
+  }
+
+  function words() {
+    const entries = new Map();
+    const viewEvents = Object.values(records).map(r => r.data).filter(r => r.kind === 'study-view' && !r.deleted);
+    for (const event of [...reviewIndex().events, ...viewEvents]) {
+      if (!Number.isFinite(event.at) || event.at <= 0) continue;
+      const original = records[event.set]?.data;
+      const cards = original?.cards;
+      if (cards && !cardIndexes.has(cards)) cardIndexes.set(cards, new Map(cards.map(item => [item.id,item])));
+      const card = event.term ? event : cardIndexes.get(cards)?.get(event.card);
+      if (typeof card?.term !== 'string' || !card.term.trim()) continue;
+      const key = card.term.trim().replace(/\s+/g,' ').toLowerCase();
+      const item = entries.get(key) || {attempts:0, correct:0, lastAt:0, sources:new Set()};
+      if (event.kind === 'review') {
+        item.attempts++;
+        if (event.correct) item.correct++;
+      }
+      const title = event.title || original?.title;
+      if (typeof title === 'string' && title) item.sources.add(title);
+      if (event.at >= item.lastAt) {
+        Object.assign(item, {term:card.term, definition:String(card.definition || ''), lastAt:event.at});
+      }
+      entries.set(key, item);
+    }
+    return [...entries.values()].sort((a,b) => b.lastAt-a.lastAt)
+      .map(item => ({...item, sources:[...item.sources]}));
+  }
+
+  function download(items) {
+    const payload = {format:'wordstudy-history-v1', words:items};
+    const url = URL.createObjectURL(new Blob([JSON.stringify(payload)], {type:'application/json'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = '背單字程式_已學單字.json';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  function render() {
+    const panel = document.querySelector('#all-learned-panel');
+    if (!panel) return;
+    const items = words();
+    panel.innerHTML = `<style>
+      #all-learned-panel .history-tools {display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin:12px 0}
+      #all-learned-panel label {display:grid; gap:4px; flex:1 1 180px}
+      #all-learned-panel .history-pager {display:flex; flex-wrap:wrap; gap:9px; align-items:center; margin-top:12px}
+      .history-scroll {max-height:590px; max-inline-size:100%; overflow:auto; border:1px solid var(--line); border-radius:10px}
+      .history-scroll table {width:100%; min-width:590px; border-spacing:0; text-align:start}
+      .history-scroll th,.history-scroll td {padding:9px 12px; border-block-end:1px solid var(--line); text-align:start}
+      .history-scroll thead th {position:sticky; inset-block-start:0; z-index:1; background:var(--panel)}
+      .history-scroll tbody th {position:sticky; inset-inline-start:0; background:var(--panel); font-size:16px}
+    </style><h2 id="history-heading">所有學過的單字 <span>${items.length}</span></h2>
+    <div class="history-tools"><label>搜尋已學單字<input type="search" id="history-search" placeholder="英文、中文或教材" autocomplete="off"></label>
+    <button id="history-export" ${items.length?'':'disabled'}>匯出已學單字</button></div>
+    <div class="history-scroll" role="region" aria-labelledby="history-heading" tabindex="0">
+      <table><thead><tr><th scope="col">單字</th><th scope="col">中文</th><th scope="col">教材</th><th scope="col">答對／作答</th><th scope="col">最後學習</th></tr></thead>
+      <tbody></tbody></table></div><p id="history-empty" class="muted" hidden></p>
+    <div class="history-pager"><button id="history-prev">上一頁</button><span id="history-count" role="status"></span><button id="history-next">下一頁</button></div>`;
+    const field = panel.querySelector('#history-search');
+    const body = panel.querySelector('tbody');
+    const empty = panel.querySelector('#history-empty');
+    const prev = panel.querySelector('#history-prev');
+    const next = panel.querySelector('#history-next');
+    const perPage = 40;
+    let page = 0;
+    function paint() {
+      const search = field.value.trim().toLowerCase();
+      const match = items.filter(item => !search ||
+        [item.term,item.definition,...item.sources].some(value => value.toLowerCase().includes(search)));
+      const pages = Math.ceil(match.length/perPage);
+      panel.querySelector('.history-scroll').hidden = !match.length;
+      empty.hidden = !!match.length;
+      empty.textContent = items.length ? '找不到符合的單字。' : '翻一張單字卡或做一題，這裡就會出現紀錄。';
+      prev.disabled = page === 0;
+      next.disabled = page + 1 >= pages;
+      panel.querySelector('#history-count').textContent = match.length
+        ? `第 ${page+1}／${pages} 頁，共 ${match.length} 個字` : '';
+      body.innerHTML = match.slice(page*perPage, (page+1)*perPage).map(item => `<tr>
+        <th scope="row">${esc(item.term)}</th><td>${esc(item.definition)}</td>
+        <td>${esc(item.sources.join('、'))}</td><td>${item.correct}／${item.attempts}</td>
+        <td>${date.format(item.lastAt)}</td></tr>`).join('');
+    }
+    field.addEventListener('input', () => {page=0; paint()});
+    prev.addEventListener('click', () => {page--; paint()});
+    next.addEventListener('click', () => {page++; paint()});
+    panel.querySelector('#history-export').addEventListener('click', () => download(items));
+    paint();
+  }
+
+  return {cardDetails, markView, render};
+})();
+
 render();sync();const poll=account?setInterval(sync,30000):0;
 if('serviceWorker'in navigator&&!window.NativeApp&&!window.__wordstudyBundled)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 window.wordnestCleanup=()=>{window.wordstudyMockCleanup?.();clearTimers();clearTimeout(syncTimer);clearInterval(poll);document.removeEventListener('keydown',keydown);document.removeEventListener('visibilitychange',visible);window.removeEventListener('online',online);window.removeEventListener('beforeinstallprompt',install)};

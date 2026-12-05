@@ -85,6 +85,12 @@ dialog label input, dialog label textarea { font-weight: 400; }
 .exchange label { display: block; font-weight: 700; margin-bottom: 4px; }
 .exchange .actions { justify-content: flex-start; margin-bottom: 8px; }
 .exchange .exchange-status { color: var(--muted); min-height: 1.5em; margin-top: 8px; }
+.history-table { overflow:auto; max-height:480px; margin:10px 0; border:1px solid var(--line); border-radius:8px; }
+.history-table table { width:100%; min-width:530px; border-spacing:0; }
+.history-table th,.history-table td { text-align:start; padding:7px 12px; border-bottom:1px solid var(--line); }
+.history-table thead th { position:sticky; inset-block-start:0; z-index:1; background:var(--panel); }
+.history-table tbody th { position:sticky; inset-inline-start:0; background:var(--panel); }
+.exchange #history-import-file { width:min(100%,350px); }
 .summary-strip { margin: 20px 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
 .summary-strip div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 9px 13px; }
 .summary-strip dt { color: var(--muted); font-size: 13px; }

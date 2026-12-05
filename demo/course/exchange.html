@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base target="_top">
+  <title>單字交換｜背單字程式</title>
+  <style>
+:root {
+  color-scheme: light;
+  --bg: #f8f9fc; --panel: #fff; --text: #273248; --muted: #576177;
+  --line: #e1e5ee; --accent: #5949ae; --accent-soft: #eeebfb;
+  --mint: #e1f1eb; --green: #216853; --shadow: 0 8px 30px #252e4610;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
+[hidden] { display: none !important; }
+button, input, textarea { font: inherit; }
+button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
+button, a { touch-action: manipulation; }
+a { color: var(--accent); }
+button { cursor: pointer; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; min-height: 42px; padding: 8px 14px; font-weight: 650; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .55; cursor: default; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid #8172d2; outline-offset: 3px; }
+.primary { color: #fff; background: var(--accent); border-color: var(--accent); padding-inline: 18px; }
+.danger { color: #fff; background: #a12744; border-color: #a12744; }
+.top { background: var(--panel); border-bottom: 1px solid var(--line); }
+.top-inner { max-width: 1120px; margin: auto; padding: 12px 28px; min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; color: var(--text); white-space: nowrap; text-decoration: none; }
+.brandmark { display: grid; place-items: center; width: 39px; height: 39px; border-radius: 12px; color: #fff; background: var(--accent); font-size: 22px; }
+nav { display: flex; gap: 8px; }
+nav a { padding: 7px 11px; color: var(--muted); text-decoration: none; border-radius: 10px; font-weight: 700; white-space: nowrap; }
+nav a[aria-current=page] { color: var(--accent); background: var(--accent-soft); }
+main { max-width: 1120px; margin: auto; padding: 32px 28px 42px; }
+main.study { max-width: 880px; }
+.intro { min-height: 140px; border-radius: 19px; background: var(--mint); border: 1px solid #cce6dc; padding: 22px 26px; display: flex; justify-content: space-between; gap: 20px; align-items: center; }
+.intro h1 { margin: 1px 0 0; font-size: clamp(31px, 4vw, 43px); letter-spacing: -.035em; line-height: 1.2; }
+.eyebrow { margin: 0; color: var(--green); font-size: 13px; font-weight: 800; }
+.sub { margin: 8px 0 0; color: #34594f; }
+.toolbar { margin-top: 23px; display: flex; gap: 10px; }
+input, textarea { width: 100%; min-width: 0; color: inherit; background: #fff; border: 1px solid #c8cfe1; border-radius: 10px; padding: 9px 12px; }
+textarea { resize: vertical; }
+.toolbar input { flex: 1; }
+.toolbar button { white-space: nowrap; }
+.board-header { margin-top: 17px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.board-header h2, .board-header p { margin: 0; }
+.board-header h2 { font-size: 19px; }
+.board-header p, #count { color: var(--muted); font-size: 13px; }
+#count { margin-left: 4px; letter-spacing: .02em; }
+.notice { margin: 5px 0 8px; color: var(--green); font-size: 14px; }
+.notice:empty, .error:empty { display: none; }
+.notice.problem, .error { color: #9b2443; }
+.word-grid { list-style: none; padding: 0; margin: 12px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 242px), 1fr)); gap: 12px; }
+.word { display: flex; flex-direction: column; min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 13px 16px; box-shadow: var(--shadow); }
+.word h3 { font-size: 24px; line-height: 1.25; margin: 0 0 5px; color: #232a47; overflow-wrap: anywhere; }
+.word p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.word .word-pos { color: var(--accent); font-size: 13px; font-weight: 700; display: inline-block; padding-right: 6px; }
+.word .actions { margin-top: auto; padding-top: 10px; justify-content: flex-start; }
+.word button { min-height: 35px; font-size: 13px; padding: 5px 11px; }
+.word .remove { color: #9b2443; }
+.actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+.empty { margin: 12px 0; border: 1px dashed #bdc6dc; border-radius: 12px; padding: 18px; color: var(--muted); }
+dialog { border: 1px solid var(--line); border-radius: 17px; padding: 23px; width: min(440px, calc(100vw - 25px)); max-height: calc(100vh - 24px); overflow: auto; box-shadow: 0 28px 75px #1d234348; }
+dialog::backdrop { background: #17214283; }
+dialog h2 { margin: 0 0 12px; color: var(--text); }
+dialog label { display: grid; gap: 4px; margin-bottom: 10px; font-weight: 700; color: var(--text); }
+dialog label input, dialog label textarea { font-weight: 400; }
+.error { margin: 6px 0 12px; font-size: 14px; }
+.study-deck { margin-block: 15px; }
+.card-top { display: flex; justify-content: space-between; align-items: center; color: var(--muted); margin-bottom: 9px; }
+.flashcard { display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; min-height: 240px; width: 100%; background: #fff; border-color: #e1d9f8; border-radius: 20px; box-shadow: var(--shadow); padding: 19px 18px 28px; text-align: center; overflow-wrap: anywhere; transition: background-color .16s ease; }
+.flashcard.flipped { background: var(--accent-soft); }
+.flashcard span { color: var(--muted); font-size: 14px; }
+.flashcard strong { font-size: clamp(29px, 6vw, 58px); line-height: 1.2; margin: 13px 0 5px; width: 100%; white-space: pre-wrap; }
+.flashcard small { position: absolute; bottom: 10px; font-size: 12px; color: var(--muted); font-weight: 500; }
+.flashcard em { font-size: 15px; color: var(--accent); }
+.flash-controls, .recall-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 9px; }
+.session-note { color: var(--green); text-align: center; margin-bottom: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.app-link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 13px; border-radius: 10px; text-decoration: none; font-weight: 700; white-space: nowrap; }
+.exchange { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-top: 16px; }
+.exchange h2 { font-size: 22px; margin: 0 0 5px; }
+.exchange p { margin: 0 0 12px; }
+.exchange label { display: block; font-weight: 700; margin-bottom: 4px; }
+.exchange .actions { justify-content: flex-start; margin-bottom: 8px; }
+.exchange .exchange-status { color: var(--muted); min-height: 1.5em; margin-top: 8px; }
+.history-table { overflow:auto; max-height:480px; margin:10px 0; border:1px solid var(--line); border-radius:8px; }
+.history-table table { width:100%; min-width:530px; border-spacing:0; }
+.history-table th,.history-table td { text-align:start; padding:7px 12px; border-bottom:1px solid var(--line); }
+.history-table thead th { position:sticky; inset-block-start:0; z-index:1; background:var(--panel); }
+.history-table tbody th { position:sticky; inset-inline-start:0; background:var(--panel); }
+.exchange #history-import-file { width:min(100%,350px); }
+.summary-strip { margin: 20px 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
+.summary-strip div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 9px 13px; }
+.summary-strip dt { color: var(--muted); font-size: 13px; }
+.summary-strip dd { margin: 0; color: var(--text); font-size: 25px; font-weight: 800; }
+.summary-strip div:first-child { background: #fff3ee; border-color: #efd9cf; }
+.word .score-badge { color: var(--muted); font-size: 13px; margin-top: 8px; }
+.word .score-badge.weak { color: #9b2443; font-weight: 700; }
+select { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 5px 8px; font: inherit; }
+.practice-tools { align-items: center; flex-wrap: wrap; }
+.practice-prompt { background: var(--accent-soft); min-height: 200px; }
+.practice-answer { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-top: 12px; }
+.practice-answer label { font-weight: 700; }
+.practice-answer input { flex: 1 1 200px; }
+.practice-answer .actions { justify-content: flex-start; }
+.answer-feedback { padding: 10px 12px; margin: 10px 0; border-radius: 10px; background: var(--mint); color: var(--green); }
+.answer-feedback.incorrect { background: #fff3ee; color: #9b2443; }
+@media (max-width: 590px) {
+  .top-inner, .toolbar { flex-wrap: wrap; }
+  .top-inner nav { flex-wrap: wrap; }
+  .toolbar input[type=search] { flex-basis: 100%; }
+  .summary-strip { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .summary-strip div { padding: 6px 9px; }
+}
+@media (max-width: 560px) {
+  body { font-size: 15px; }
+  .top-inner, main { padding-inline: 14px; }
+  .top-inner { min-height: 58px; gap: 5px; }
+  .brand { gap: 6px; font-size: 14px; }
+  .brandmark { width: 29px; height: 29px; font-size: 17px; border-radius: 8px; }
+  nav { gap: 2px; }
+  nav a { padding: 6px; font-size: 13px; }
+  main { padding-top: 18px; }
+  .intro { padding: 16px; flex-wrap: wrap; gap: 10px; min-height: auto; }
+  .toolbar { margin-top: 15px; }
+  .flashcard { min-height: 215px; }
+  input, textarea { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .flashcard { transition: none; } }
+</style>
+
+<script src="./preview-adapter.js"></script>
+</head>
+<body data-page="study" data-preview="no">
+  <header class="top"><div class="top-inner">
+    <a class="brand" href="./index.html"><span class="brandmark">字</span><span>背單字程式</span></a>
+    <nav aria-label="主要選單">
+      <a href="./index.html">學習統計</a>
+      <a href="./practice.html">單字卡練習</a>
+      <a aria-current="page" href="./exchange.html">單字交換</a>
+    </nav>
+  </div></header>
+  <main class="study">
+    <section class="intro">
+      <div><p class="eyebrow">背單字程式</p><h1>單字交換</h1><p class="sub">在試算表和背單字 App 之間交換單字集。</p></div>
+      <a class="primary app-link" href="https://961108sean-oss.github.io/word-study-project/" target="_blank" rel="noopener">開啟完整背單字 App ↗</a>
+    </section>
+    <div class="exchange" aria-label="公開試用"><strong>公開試用</strong><p>操作存在這個瀏覽器。範例工作表供檢視。</p><a href="https://docs.google.com/spreadsheets/d/1Uw-nYKb-_M08hxJ0aiJEp2-IJTFrvYtqbNwNFgSlvkg/edit?gid=0#gid=0" target="_blank" rel="noopener">公開 Google 試算表 ↗</a></div>
+    <p class="notice" id="notice" role="status"></p>
+    <section class="exchange">
+      <h2>把雲端單字帶進 App</h2>
+      <p>下載單字集備份，在 App 的「設定與備份」選「匯入備份」。</p>
+      <div class="actions">
+        <button id="refresh" type="button">重新讀取</button>
+        <button class="primary" id="export-set" type="button" disabled>下載單字集備份</button>
+        <button id="show-tsv" type="button" disabled>顯示可貼上的單字</button>
+      </div>
+      <p class="exchange-status" id="connection"></p>
+      <div id="copy-panel" hidden>
+        <label for="copy-source">複製以下資料，再貼到 App 的「匯入單字」</label>
+        <textarea id="copy-source" readonly rows="4"></textarea>
+      </div>
+    </section>
+    <section class="exchange">
+      <h2>把 App 單字加入展示單字庫</h2>
+      <p>在 App 開啟要分享的單字集，從右上選單點「匯出單字集」，再選擇下載的 TSV 檔。</p>
+      <form id="import-form">
+        <label for="import-file">單字集檔案（TSV）</label>
+        <input id="import-file" type="file" accept=".tsv,text/tab-separated-values,text/plain">
+        <label for="import-source">也可以貼上 TSV 內容</label>
+        <textarea id="import-source" placeholder="每行一個單字，英文和中文以 Tab 分隔" rows="3"></textarea>
+        <p id="import-info" class="exchange-status" role="status"></p>
+        <p id="import-error" class="error" role="alert"></p>
+        <button class="primary" id="import-submit" type="submit" disabled>加入展示單字庫</button>
+      </form>
+    </section>
+  </main>
+  <script>
+'use strict';
+const $ = id => document.getElementById(id);
+const preview = document.body.dataset.preview === 'yes';
+const wordSetTitle = '專題單字集';
+let words = [];
+let cardsToImport = [];
+let ready = false;
+let busy = false;
+let fileRead = 0;
+
+async function action(name, input = null) {
+  let result;
+  try {
+    if (preview) {
+      const response = await fetch('/rpc', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({action: name, input})});
+      if (!response.ok) throw new Error('Request failed');
+      result = await response.json();
+    } else {
+      result = await new Promise((resolve, reject) => google.script.run
+        .withSuccessHandler(resolve).withFailureHandler(reject).runWordAction(name, input));
+    }
+  } catch {
+    throw new Error('連線失敗，請重新讀取後再試。');
+  }
+  if (!result.ok) throw new Error(result.message);
+  return result;
+}
+
+function setBusy(next) {
+  busy = next;
+  $('refresh').disabled = busy;
+  $('export-set').disabled = busy || !ready || !words.length;
+  $('show-tsv').disabled = busy || !ready || !words.length;
+  $('import-file').disabled = busy;
+  $('import-source').disabled = busy;
+  $('import-submit').disabled = busy || !cardsToImport.length;
+}
+
+function showError(element, message) {
+  element.textContent = message;
+  element.classList.toggle('problem', Boolean(message));
+}
+
+function showCount() {
+  $('connection').textContent = ready ? (preview ? '本機預覽' : '公開示範') + '目前有 ' + words.length + ' 張單字卡。' : '';
+  $('copy-panel').hidden = true;
+  $('copy-source').value = '';
+}
+
+async function load() {
+  if (busy) return;
+  setBusy(true);
+  const notice = $('notice');
+  notice.classList.remove('problem');
+  notice.textContent = '讀取中…';
+  try {
+    words = (await action('list')).words;
+    ready = true;
+    notice.textContent = '';
+  } catch (error) {
+    ready = false;
+    showError(notice, error.message);
+  } finally {
+    showCount();
+    setBusy(false);
+  }
+}
+
+function parseTsv(source) {
+  const rows = source.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
+  const cards = [];
+  for (const [index, row] of rows.entries()) {
+    if (!row.trim()) continue;
+    const separator = row.indexOf('\t');
+    const term = separator < 0 ? '' : row.slice(0, separator).trim();
+    let definition = separator < 0 ? '' : row.slice(separator + 1).trim();
+    const marker = definition.match(/^\(([^)]+)\)\s*/);
+    const pos = marker ? marker[1].trim() : '';
+    if (marker) definition = definition.slice(marker[0].length);
+    if (!term || !definition) throw new Error('第 ' + (index + 1) + ' 行需要英文與中文，並以 Tab 分隔。');
+    cards.push({term, definition, pos});
+    if (cards.length > 500) throw new Error('每次可匯入最多 500 張卡。');
+  }
+  if (!cards.length) throw new Error('檔案沒有可匯入的單字。');
+  return cards;
+}
+
+function parseInput(source) {
+  cardsToImport = parseTsv(source);
+  $('import-info').textContent = '讀到 ' + cardsToImport.length + ' 張單字卡。按下加入後，系統會略過完全相同的卡片。';
+}
+
+function resetInputState() {
+  cardsToImport = [];
+  $('import-error').textContent = '';
+  $('import-info').textContent = '';
+  setBusy(busy);
+}
+
+$('import-file').addEventListener('change', async event => {
+  const turn = ++fileRead;
+  resetInputState();
+  $('import-source').value = '';
+  const file = event.currentTarget.files[0];
+  if (!file) return;
+  try {
+    if (file.size > 512 * 1024) throw new Error('請選擇 512 KB 以內的單字集。');
+    const source = await file.text();
+    if (turn !== fileRead) return;
+    parseInput(source);
+  } catch (error) {
+    if (turn === fileRead) $('import-error').textContent = error.message;
+  }
+  setBusy(busy);
+});
+
+$('import-source').addEventListener('input', event => {
+  ++fileRead;
+  resetInputState();
+  $('import-file').value = '';
+  const source = event.currentTarget.value;
+  if (!source.trim()) return;
+  try {
+    if (source.length > 160000) throw new Error('內容過長，請分批匯入。');
+    parseInput(source);
+  } catch (error) {
+    $('import-error').textContent = error.message;
+  }
+  setBusy(busy);
+});
+
+$('import-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (busy || !cardsToImport.length) return;
+  setBusy(true);
+  $('import-error').textContent = '';
+  try {
+    const result = await action('import', {cards: cardsToImport});
+    words = result.words;
+    ready = true;
+    cardsToImport = [];
+    event.target.reset();
+    $('import-info').textContent = '已加入 ' + result.imported.added + ' 張，略過 ' + result.imported.skipped + ' 張重複單字。';
+    showCount();
+  } catch (error) {
+    $('import-error').textContent = error.message;
+  } finally {
+    setBusy(false);
+  }
+});
+
+$('export-set').addEventListener('click', () => {
+  if (busy || !ready || !words.length) return;
+  const time = Date.now();
+  const id = 'set:course-sheet-' + time;
+  const cardData = words.map(({id, term, definition, pos}) => ({id, term, definition, pos}));
+  const payload = {format: 'wordnest-v1', records: {
+    [id]: {data: {kind: 'set', title: wordSetTitle, subtitle: '', folder: '', color: 'mint', cards: cardData},
+      revision: 0, dirty: true, edited: time}
+  }};
+  const link = document.createElement('a');
+  const fileUrl = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'}));
+  link.href = fileUrl;
+  link.download = '專題單字集.json';
+  link.target = '_self';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(fileUrl), 60000);
+});
+
+$('show-tsv').addEventListener('click', () => {
+  if (busy || !ready || !words.length) return;
+  const clean = value => value.replace(/[\r\n\t]/g, ' ');
+  $('copy-source').value = words.map(({term, definition, pos}) =>
+    clean(term) + '\t' + (pos ? '('+clean(pos)+') ' : '') + clean(definition)).join('\n');
+  $('copy-panel').hidden = false;
+  $('copy-source').focus();
+  $('copy-source').select();
+});
+
+$('refresh').addEventListener('click', load);
+window.addEventListener('pageshow', event => { if (event.persisted) load(); });
+load();
+</script>
+
+</body>
+</html>

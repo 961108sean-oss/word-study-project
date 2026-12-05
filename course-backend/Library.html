@@ -85,6 +85,12 @@ dialog label input, dialog label textarea { font-weight: 400; }
 .exchange label { display: block; font-weight: 700; margin-bottom: 4px; }
 .exchange .actions { justify-content: flex-start; margin-bottom: 8px; }
 .exchange .exchange-status { color: var(--muted); min-height: 1.5em; margin-top: 8px; }
+.history-table { overflow:auto; max-height:480px; margin:10px 0; border:1px solid var(--line); border-radius:8px; }
+.history-table table { width:100%; min-width:530px; border-spacing:0; }
+.history-table th,.history-table td { text-align:start; padding:7px 12px; border-bottom:1px solid var(--line); }
+.history-table thead th { position:sticky; inset-block-start:0; z-index:1; background:var(--panel); }
+.history-table tbody th { position:sticky; inset-inline-start:0; background:var(--panel); }
+.exchange #history-import-file { width:min(100%,350px); }
 .summary-strip { margin: 20px 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
 .summary-strip div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 9px 13px; }
 .summary-strip dt { color: var(--muted); font-size: 13px; }
@@ -137,10 +143,28 @@ select { color: var(--text); background: var(--panel); border: 1px solid var(--l
   </div></header>
   <main>
     <section class="intro">
-      <div><h1>學習統計</h1><p class="sub">看看哪些字還不熟，挑出來再練一輪。</p></div>
+      <div><h1>學習統計</h1></div>
       <a class="primary app-link" href="<?= baseUrl ?>?page=practice&amp;mode=weak">練習不熟單字</a>
     </section>
-    <dl class="summary-strip" aria-label="單字卡統計">
+    <section class="exchange" aria-labelledby="all-history-title">
+      <h2 id="all-history-title">完整 App 已學單字 <span id="all-history-count"></span></h2>
+      <p>在完整版的「學習紀錄」匯出已學單字，再把檔案匯入這裡。</p>
+      <div class="actions">
+        <a class="app-link" href="https://961108sean-oss.github.io/word-study-project/?page=stats" target="_blank" rel="noopener">開啟完整 App 學習紀錄 ↗</a>
+        <label for="history-import-file">匯入已學單字檔</label>
+        <input id="history-import-file" type="file" accept=".json,application/json">
+      </div>
+      <p class="notice" role="status" id="import-history-status"></p>
+      <label for="import-history-search">搜尋完整版紀錄</label>
+      <input id="import-history-search" type="search" placeholder="英文、中文或教材">
+      <div class="history-table" role="region" aria-labelledby="all-history-title" tabindex="0" hidden>
+        <table><thead><tr><th scope="col">單字</th><th scope="col">中文</th><th scope="col">教材</th><th scope="col">答對／作答</th></tr></thead>
+        <tbody id="history-body"></tbody></table>
+      </div>
+      <div class="actions"><button id="history-back" hidden>上一頁</button><span id="history-page"></span><button id="history-more" hidden>下一頁</button></div>
+    </section>
+    <h2>試算表單字庫</h2>
+    <dl class="summary-strip" aria-label="試算表單字卡統計">
       <div><dt>不熟 1～2 分</dt><dd id="count-weak">—</dd></div>
       <div><dt>還在熟悉 3 分</dt><dd id="count-learning">—</dd></div>
       <div><dt>熟悉 4～5 分</dt><dd id="count-familiar">—</dd></div>
@@ -394,7 +418,87 @@ function render() {
   renderLibrary();
 }
 
+function startHistory() {
+  const search = $('import-history-search');
+  const field = $('history-import-file');
+  const status = $('import-history-status');
+  const body = $('history-body');
+  const perPage = 40;
+  let history = [], page = 0, loading = false;
+
+  function paint() {
+    const query = normalize(search.value);
+    const matches = history.filter(item => !query ||
+      normalize([item.term,item.definition,item.sources].join(' ')).includes(query));
+    const pages = Math.ceil(matches.length / perPage);
+    $('all-history-count').textContent = history.length ? history.length + ' 個' : '';
+    body.closest('.history-table').hidden = !matches.length;
+    $('history-back').hidden = pages < 2;
+    $('history-more').hidden = pages < 2;
+    $('history-back').disabled = page === 0;
+    $('history-more').disabled = page + 1 >= pages;
+    $('history-page').textContent = matches.length ? (page+1) + ' / ' + pages + ' 頁' : '';
+    body.replaceChildren();
+    for (const item of matches.slice(page*perPage,(page+1)*perPage)) {
+      const row = make('tr');
+      const header = make('th', item.term);
+      header.scope = 'row';
+      row.append(header, make('td', item.definition), make('td', item.sources),
+        make('td', item.correct + '／' + item.attempts));
+      body.append(row);
+    }
+  }
+
+  async function refreshHistory() {
+    if (loading) return;
+    try {
+      const result = await rpc('listHistory');
+      history = result.history.sort((a,b) => b.lastAt-a.lastAt);
+      page = 0;
+      paint();
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }
+
+  field.addEventListener('change', async () => {
+    const file = field.files[0];
+    if (!file || loading) return;
+    loading = true;
+    field.disabled = true;
+    try {
+      if (file.size > 12*1024*1024) throw new Error('檔案超過 12 MB。');
+      const packet = JSON.parse(await file.text());
+      if (packet.format !== 'wordstudy-history-v1' || !Array.isArray(packet.words) || !packet.words.length) {
+        throw new Error('請選「匯出已學單字」產生的 JSON 檔。');
+      }
+      for (let index = 0; index < packet.words.length; index += 600) {
+        status.textContent = '匯入 ' + Math.min(index+600,packet.words.length) + ' / ' + packet.words.length + ' 個字…';
+        const updated = await rpc('importHistory', {format:packet.format,words:packet.words.slice(index,index+600)});
+        history = updated.history;
+      }
+      history.sort((a,b) => b.lastAt-a.lastAt);
+      page = 0;
+      paint();
+      status.textContent = '已更新試算表，共 ' + history.length + ' 個已學單字。';
+    } catch (error) {
+      status.textContent = error.message || '讀取檔案失敗。';
+    } finally {
+      loading = false;
+      field.disabled = false;
+      field.value = '';
+      await refreshHistory();
+    }
+  });
+  search.addEventListener('input', () => {page=0; paint()});
+  $('history-back').addEventListener('click', () => {page--; paint()});
+  $('history-more').addEventListener('click', () => {page++; paint()});
+  $('refresh').addEventListener('click', refreshHistory);
+  refreshHistory();
+}
+
 startLibrary();
+startHistory();
 
 $('refresh').addEventListener('click', () => loadWords('已重新讀取單字'));
 window.addEventListener('pageshow', event => { if (event.persisted) loadWords(); });

@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base target="_top">
+  <title>學習統計｜背單字程式</title>
+  <style>
+:root {
+  color-scheme: light;
+  --bg: #f8f9fc; --panel: #fff; --text: #273248; --muted: #576177;
+  --line: #e1e5ee; --accent: #5949ae; --accent-soft: #eeebfb;
+  --mint: #e1f1eb; --green: #216853; --shadow: 0 8px 30px #252e4610;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
+[hidden] { display: none !important; }
+button, input, textarea { font: inherit; }
+button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
+button, a { touch-action: manipulation; }
+a { color: var(--accent); }
+button { cursor: pointer; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; min-height: 42px; padding: 8px 14px; font-weight: 650; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .55; cursor: default; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid #8172d2; outline-offset: 3px; }
+.primary { color: #fff; background: var(--accent); border-color: var(--accent); padding-inline: 18px; }
+.danger { color: #fff; background: #a12744; border-color: #a12744; }
+.top { background: var(--panel); border-bottom: 1px solid var(--line); }
+.top-inner { max-width: 1120px; margin: auto; padding: 12px 28px; min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; color: var(--text); white-space: nowrap; text-decoration: none; }
+.brandmark { display: grid; place-items: center; width: 39px; height: 39px; border-radius: 12px; color: #fff; background: var(--accent); font-size: 22px; }
+nav { display: flex; gap: 8px; }
+nav a { padding: 7px 11px; color: var(--muted); text-decoration: none; border-radius: 10px; font-weight: 700; white-space: nowrap; }
+nav a[aria-current=page] { color: var(--accent); background: var(--accent-soft); }
+main { max-width: 1120px; margin: auto; padding: 32px 28px 42px; }
+main.study { max-width: 880px; }
+.intro { min-height: 140px; border-radius: 19px; background: var(--mint); border: 1px solid #cce6dc; padding: 22px 26px; display: flex; justify-content: space-between; gap: 20px; align-items: center; }
+.intro h1 { margin: 1px 0 0; font-size: clamp(31px, 4vw, 43px); letter-spacing: -.035em; line-height: 1.2; }
+.eyebrow { margin: 0; color: var(--green); font-size: 13px; font-weight: 800; }
+.sub { margin: 8px 0 0; color: #34594f; }
+.toolbar { margin-top: 23px; display: flex; gap: 10px; }
+input, textarea { width: 100%; min-width: 0; color: inherit; background: #fff; border: 1px solid #c8cfe1; border-radius: 10px; padding: 9px 12px; }
+textarea { resize: vertical; }
+.toolbar input { flex: 1; }
+.toolbar button { white-space: nowrap; }
+.board-header { margin-top: 17px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.board-header h2, .board-header p { margin: 0; }
+.board-header h2 { font-size: 19px; }
+.board-header p, #count { color: var(--muted); font-size: 13px; }
+#count { margin-left: 4px; letter-spacing: .02em; }
+.notice { margin: 5px 0 8px; color: var(--green); font-size: 14px; }
+.notice:empty, .error:empty { display: none; }
+.notice.problem, .error { color: #9b2443; }
+.word-grid { list-style: none; padding: 0; margin: 12px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 242px), 1fr)); gap: 12px; }
+.word { display: flex; flex-direction: column; min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 13px 16px; box-shadow: var(--shadow); }
+.word h3 { font-size: 24px; line-height: 1.25; margin: 0 0 5px; color: #232a47; overflow-wrap: anywhere; }
+.word p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.word .word-pos { color: var(--accent); font-size: 13px; font-weight: 700; display: inline-block; padding-right: 6px; }
+.word .actions { margin-top: auto; padding-top: 10px; justify-content: flex-start; }
+.word button { min-height: 35px; font-size: 13px; padding: 5px 11px; }
+.word .remove { color: #9b2443; }
+.actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+.empty { margin: 12px 0; border: 1px dashed #bdc6dc; border-radius: 12px; padding: 18px; color: var(--muted); }
+dialog { border: 1px solid var(--line); border-radius: 17px; padding: 23px; width: min(440px, calc(100vw - 25px)); max-height: calc(100vh - 24px); overflow: auto; box-shadow: 0 28px 75px #1d234348; }
+dialog::backdrop { background: #17214283; }
+dialog h2 { margin: 0 0 12px; color: var(--text); }
+dialog label { display: grid; gap: 4px; margin-bottom: 10px; font-weight: 700; color: var(--text); }
+dialog label input, dialog label textarea { font-weight: 400; }
+.error { margin: 6px 0 12px; font-size: 14px; }
+.study-deck { margin-block: 15px; }
+.card-top { display: flex; justify-content: space-between; align-items: center; color: var(--muted); margin-bottom: 9px; }
+.flashcard { display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; min-height: 240px; width: 100%; background: #fff; border-color: #e1d9f8; border-radius: 20px; box-shadow: var(--shadow); padding: 19px 18px 28px; text-align: center; overflow-wrap: anywhere; transition: background-color .16s ease; }
+.flashcard.flipped { background: var(--accent-soft); }
+.flashcard span { color: var(--muted); font-size: 14px; }
+.flashcard strong { font-size: clamp(29px, 6vw, 58px); line-height: 1.2; margin: 13px 0 5px; width: 100%; white-space: pre-wrap; }
+.flashcard small { position: absolute; bottom: 10px; font-size: 12px; color: var(--muted); font-weight: 500; }
+.flashcard em { font-size: 15px; color: var(--accent); }
+.flash-controls, .recall-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 9px; }
+.session-note { color: var(--green); text-align: center; margin-bottom: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.app-link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 13px; border-radius: 10px; text-decoration: none; font-weight: 700; white-space: nowrap; }
+.exchange { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-top: 16px; }
+.exchange h2 { font-size: 22px; margin: 0 0 5px; }
+.exchange p { margin: 0 0 12px; }
+.exchange label { display: block; font-weight: 700; margin-bottom: 4px; }
+.exchange .actions { justify-content: flex-start; margin-bottom: 8px; }
+.exchange .exchange-status { color: var(--muted); min-height: 1.5em; margin-top: 8px; }
+.history-table { overflow:auto; max-height:480px; margin:10px 0; border:1px solid var(--line); border-radius:8px; }
+.history-table table { width:100%; min-width:530px; border-spacing:0; }
+.history-table th,.history-table td { text-align:start; padding:7px 12px; border-bottom:1px solid var(--line); }
+.history-table thead th { position:sticky; inset-block-start:0; z-index:1; background:var(--panel); }
+.history-table tbody th { position:sticky; inset-inline-start:0; background:var(--panel); }
+.exchange #history-import-file { width:min(100%,350px); }
+.summary-strip { margin: 20px 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
+.summary-strip div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 9px 13px; }
+.summary-strip dt { color: var(--muted); font-size: 13px; }
+.summary-strip dd { margin: 0; color: var(--text); font-size: 25px; font-weight: 800; }
+.summary-strip div:first-child { background: #fff3ee; border-color: #efd9cf; }
+.word .score-badge { color: var(--muted); font-size: 13px; margin-top: 8px; }
+.word .score-badge.weak { color: #9b2443; font-weight: 700; }
+select { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 5px 8px; font: inherit; }
+.practice-tools { align-items: center; flex-wrap: wrap; }
+.practice-prompt { background: var(--accent-soft); min-height: 200px; }
+.practice-answer { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-top: 12px; }
+.practice-answer label { font-weight: 700; }
+.practice-answer input { flex: 1 1 200px; }
+.practice-answer .actions { justify-content: flex-start; }
+.answer-feedback { padding: 10px 12px; margin: 10px 0; border-radius: 10px; background: var(--mint); color: var(--green); }
+.answer-feedback.incorrect { background: #fff3ee; color: #9b2443; }
+@media (max-width: 590px) {
+  .top-inner, .toolbar { flex-wrap: wrap; }
+  .top-inner nav { flex-wrap: wrap; }
+  .toolbar input[type=search] { flex-basis: 100%; }
+  .summary-strip { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .summary-strip div { padding: 6px 9px; }
+}
+@media (max-width: 560px) {
+  body { font-size: 15px; }
+  .top-inner, main { padding-inline: 14px; }
+  .top-inner { min-height: 58px; gap: 5px; }
+  .brand { gap: 6px; font-size: 14px; }
+  .brandmark { width: 29px; height: 29px; font-size: 17px; border-radius: 8px; }
+  nav { gap: 2px; }
+  nav a { padding: 6px; font-size: 13px; }
+  main { padding-top: 18px; }
+  .intro { padding: 16px; flex-wrap: wrap; gap: 10px; min-height: auto; }
+  .toolbar { margin-top: 15px; }
+  .flashcard { min-height: 215px; }
+  input, textarea { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .flashcard { transition: none; } }
+</style>
+
+<script src="./preview-adapter.js"></script>
+</head>
+<body data-page="library" data-preview="no">
+  <header class="top"><div class="top-inner">
+    <a class="brand" href="./index.html"><span class="brandmark">字</span><span>背單字程式</span></a>
+    <nav aria-label="主要選單">
+      <a aria-current="page" href="./index.html">學習統計</a>
+      <a href="./practice.html">單字卡練習</a>
+      <a href="./exchange.html">單字交換</a>
+    </nav>
+  </div></header>
+  <main>
+    <section class="intro">
+      <div><h1>學習統計</h1></div>
+      <a class="primary app-link" href="./practice.html?mode=weak">練習不熟單字</a>
+    </section>
+    <div class="exchange" aria-label="公開試用"><strong>公開試用</strong><p>操作存在這個瀏覽器。範例工作表供檢視。</p><a href="https://docs.google.com/spreadsheets/d/1Uw-nYKb-_M08hxJ0aiJEp2-IJTFrvYtqbNwNFgSlvkg/edit?gid=0#gid=0" target="_blank" rel="noopener">公開 Google 試算表 ↗</a></div>
+    <section class="exchange" aria-labelledby="all-history-title">
+      <h2 id="all-history-title">完整 App 已學單字 <span id="all-history-count"></span></h2>
+      <p>在完整版的「學習紀錄」匯出已學單字，再把檔案匯入這裡。</p>
+      <div class="actions">
+        <a class="app-link" href="https://961108sean-oss.github.io/word-study-project/?page=stats" target="_blank" rel="noopener">開啟完整 App 學習紀錄 ↗</a>
+        <label for="history-import-file">匯入已學單字檔</label>
+        <input id="history-import-file" type="file" accept=".json,application/json">
+      </div>
+      <p class="notice" role="status" id="import-history-status"></p>
+      <label for="import-history-search">搜尋完整版紀錄</label>
+      <input id="import-history-search" type="search" placeholder="英文、中文或教材">
+      <div class="history-table" role="region" aria-labelledby="all-history-title" tabindex="0" hidden>
+        <table><thead><tr><th scope="col">單字</th><th scope="col">中文</th><th scope="col">教材</th><th scope="col">答對／作答</th></tr></thead>
+        <tbody id="history-body"></tbody></table>
+      </div>
+      <div class="actions"><button id="history-back" hidden>上一頁</button><span id="history-page"></span><button id="history-more" hidden>下一頁</button></div>
+    </section>
+    <h2>試算表單字庫</h2>
+    <dl class="summary-strip" aria-label="試算表單字卡統計">
+      <div><dt>不熟 1～2 分</dt><dd id="count-weak">—</dd></div>
+      <div><dt>還在熟悉 3 分</dt><dd id="count-learning">—</dd></div>
+      <div><dt>熟悉 4～5 分</dt><dd id="count-familiar">—</dd></div>
+      <div><dt>未評分</dt><dd id="count-unrated">—</dd></div>
+      <div><dt>累計練習次數</dt><dd id="count-attempts">—</dd></div>
+    </dl>
+    <div class="toolbar">
+      <label class="sr-only" for="search">搜尋單字、中文或詞性</label>
+      <input id="search" type="search" placeholder="搜尋英文、中文或詞性" autocomplete="off">
+      <label class="sr-only" for="score-filter">依熟悉度篩選</label>
+      <select id="score-filter"><option value="all">全部單字</option><option value="weak">不熟</option><option value="learning">還在熟悉</option><option value="familiar">熟悉</option><option value="new">未評分</option></select>
+      <button id="refresh" type="button">重新讀取</button>
+      <button id="new-word" type="button" disabled>＋ 新增單字</button>
+    </div>
+    <div class="board-header"><h2>單字列表 <span id="count"></span></h2><p id="connection"></p></div>
+    <p class="notice" id="notice" role="status"></p>
+    <ul id="word-list" class="word-grid" aria-label="單字列表" aria-busy="true"></ul>
+    <p id="empty" class="empty" hidden></p>
+  </main>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="word-form">
+      <h2 id="editor-title"></h2>
+      <label>英文單字<input name="term" required maxlength="80" autocomplete="off" autofocus></label>
+      <label>中文釋義<textarea name="definition" required maxlength="160" rows="2"></textarea></label>
+      <label>詞性（選填）<input name="pos" maxlength="24" placeholder="例：v.、n.、adj." autocomplete="off"></label>
+      <p id="editor-error" role="alert" class="error"></p>
+      <div class="actions"><button type="button" data-close>取消</button><button class="primary" type="submit">儲存</button></div>
+    </form>
+  </dialog>
+  <dialog id="remove-dialog" aria-labelledby="remove-title">
+    <form id="remove-form">
+      <h2 id="remove-title">刪除單字？</h2>
+      <p id="remove-copy"></p>
+      <p id="remove-error" role="alert" class="error"></p>
+      <div class="actions"><button type="button" data-close autofocus>取消</button><button class="danger" id="remove-confirm" type="submit">刪除</button></div>
+    </form>
+  </dialog>
+  <script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+
+// V1.8.2 app.js: shuffle、normalize。保留原有洗牌與搜尋字串規則。
+const normalize=s=>s.trim().toLowerCase().replace(/[.,!?，。！？]/g,'').replace(/\s+/g,' ');
+
+const preview = document.body.dataset.preview === 'yes';
+const sourceLabel = preview ? '本機預覽' : '公開示範';
+const state = {words: [], filter: '', busy: false, ready: false, editing: null, removing: null};
+
+async function rpc(action, input = null) {
+  let result;
+  try {
+    if (preview) {
+      const response = await fetch('/rpc', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({action, input})
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      result = await response.json();
+    } else {
+      result = await new Promise((resolve, reject) => {
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)
+          .runWordAction(action, input);
+      });
+    }
+  } catch {
+    const error = new Error('連線失敗，請重新讀取確認。');
+    error.code = 'TRANSPORT';
+    throw error;
+  }
+  if (!result.ok) {
+    const error = new Error(result.message);
+    error.code = result.code;
+    throw error;
+  }
+  return result;
+}
+
+function setNotice(message, problem = false) {
+  $('notice').textContent = message;
+  $('notice').classList.toggle('problem', problem);
+}
+
+function setBusy(busy) {
+  state.busy = busy;
+  $('refresh').disabled = busy;
+  $('new-word').disabled = busy || !state.ready;
+  $('word-list').setAttribute('aria-busy', String(busy));
+  for (const el of document.querySelectorAll('#word-list button, dialog [type=submit]')) {
+    el.disabled = busy || !state.ready;
+  }
+  for (const el of document.querySelectorAll('dialog [data-close]')) el.disabled = busy;
+}
+
+async function loadWords(message) {
+  if (state.busy) return;
+  setBusy(true);
+  setNotice('讀取中…');
+  try {
+    const data = await rpc('list');
+    state.words = data.words;
+    state.ready = true;
+    render();
+    setNotice(message || '');
+  } catch (error) {
+    state.ready = false;
+    render();
+    setNotice(error.message, true);
+  } finally {
+    setBusy(false);
+  }
+}
+
+function make(tag, label, className) {
+  const el = document.createElement(tag);
+  if (label !== undefined) el.textContent = label;
+  if (className) el.className = className;
+  return el;
+}
+
+function makeButton(label, onClick, accessName, className) {
+  const button = make('button', label, className);
+  button.type = 'button';
+  if (accessName) button.setAttribute('aria-label', accessName);
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+function renderLibrary() {
+  const needle = normalize(state.filter);
+  const level = $('score-filter').value;
+  const counts = {weak: 0, learning: 0, familiar: 0, new: 0, attempts: 0};
+  const matches = [];
+  for (const word of state.words) {
+    const score = word.rating?.score;
+    const band = score == null ? 'new' : score < 3 ? 'weak' : score === 3 ? 'learning' : 'familiar';
+    counts[band]++;
+    counts.attempts += word.rating?.attempts || 0;
+    if ((level === 'all' || level === band) &&
+        normalize([word.term, word.definition, word.pos].join(' ')).includes(needle)) matches.push(word);
+  }
+  for (const [band, value] of Object.entries(counts)) {
+    const key = band === 'new' ? 'unrated' : band;
+    $('count-' + key).textContent = state.ready ? value : '—';
+  }
+  $('count').textContent = state.ready ? matches.length + ' 張' : '';
+  const fragment = document.createDocumentFragment();
+  for (const word of matches) {
+    const row = make('li', undefined, 'word');
+    const description = make('p');
+    if (word.pos) description.append(make('span', word.pos, 'word-pos'));
+    description.append(document.createTextNode(word.definition));
+    const buttons = make('div', undefined, 'actions');
+    buttons.append(
+      makeButton('編輯', () => openEditor(word), '編輯 ' + word.term),
+      makeButton('刪除', () => openRemove(word), '刪除 ' + word.term, 'remove')
+    );
+    if (word.rating) {
+      buttons.append(makeButton('清除評分', () => openRemove(word, true), '清除評分 ' + word.term));
+    }
+    const caption = word.rating ? word.rating.score + '/5 分 · 練習 ' + word.rating.attempts + ' 次' : '尚未評分';
+    const badge = make('p', caption, word.rating?.score <= 2 ? 'score-badge weak' : 'score-badge');
+    row.append(make('h3', word.term), description, badge, buttons);
+    fragment.append(row);
+  }
+  $('word-list').replaceChildren(fragment);
+  $('empty').hidden = !state.ready || matches.length > 0;
+  $('empty').textContent = state.filter || level !== 'all' ? '沒有符合條件的單字。' : '還沒有單字。按「新增單字」開始。';
+  setBusy(state.busy);
+}
+
+function openEditor(word = null) {
+  if (state.busy || !state.ready) return;
+  state.editing = word;
+  const form = $('word-form');
+  form.reset();
+  for (const key of ['term', 'definition', 'pos']) form.elements[key].value = word?.[key] || '';
+  $('editor-title').textContent = word ? '編輯單字' : '新增單字';
+  $('editor-error').textContent = '';
+  $('editor').showModal();
+}
+
+function openRemove(word, ratingOnly = false) {
+  if (state.busy || !state.ready) return;
+  state.removing = {word, ratingOnly};
+  $('remove-title').textContent = ratingOnly ? '清除熟悉度？' : '刪除單字？';
+  $('remove-copy').textContent = ratingOnly
+    ? '清除「' + word.term + '」的熟悉度和練習次數，保留單字卡。'
+    : '確定要刪除「' + word.term + '」及其評分紀錄嗎？';
+  $('remove-confirm').textContent = ratingOnly ? '清除評分' : '刪除';
+  $('remove-error').textContent = '';
+  $('remove-dialog').showModal();
+}
+
+async function mutate(action, input, dialog, errorElement, successMessage) {
+  if (state.busy || !state.ready) return;
+  setBusy(true);
+  errorElement.textContent = '';
+  try {
+    const result = await rpc(action, input);
+    state.words = result.words;
+    // 清除搜尋讓新增、改名或刪除後的清單反映最新狀態。
+    state.filter = '';
+    $('search').value = '';
+    dialog.close();
+    renderLibrary();
+    setNotice(successMessage);
+    $('new-word').focus();
+  } catch (error) {
+    errorElement.textContent = error.message;
+    if (['MISSING', 'STALE', 'STORAGE', 'TRANSPORT'].includes(error.code)) state.ready = false;
+  } finally {
+    setBusy(false);
+  }
+}
+
+function startLibrary() {
+  $('new-word').addEventListener('click', () => openEditor());
+  $('search').addEventListener('input', event => {
+    state.filter = event.currentTarget.value;
+    renderLibrary();
+  });
+  $('score-filter').addEventListener('change', renderLibrary);
+  for (const dialog of document.querySelectorAll('dialog')) {
+    dialog.querySelector('[data-close]').addEventListener('click', () => {
+      if (!state.busy) dialog.close();
+    });
+    dialog.addEventListener('cancel', event => {
+      if (state.busy) event.preventDefault();
+    });
+  }
+  $('word-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const fields = event.currentTarget.elements;
+    const input = Object.fromEntries(['term', 'definition', 'pos'].map(key => [key, fields[key].value]));
+    if (state.editing) Object.assign(input, {id: state.editing.id, revision: state.editing.revision});
+    mutate(state.editing ? 'update' : 'create', input, $('editor'), $('editor-error'),
+      state.editing ? '已更新單字' : '已新增單字');
+  });
+  $('remove-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const {word, ratingOnly} = state.removing;
+    const {id, revision} = word;
+    mutate(ratingOnly ? 'resetRating' : 'delete',
+      {id, revision, ratingVersion: word.rating?.version ?? null},
+      $('remove-dialog'), $('remove-error'), ratingOnly ? '已清除評分' : '已刪除單字');
+  });
+}
+
+function render() {
+  $('connection').textContent = sourceLabel;
+  renderLibrary();
+}
+
+function startHistory() {
+  const search = $('import-history-search');
+  const field = $('history-import-file');
+  const status = $('import-history-status');
+  const body = $('history-body');
+  const perPage = 40;
+  let history = [], page = 0, loading = false;
+
+  function paint() {
+    const query = normalize(search.value);
+    const matches = history.filter(item => !query ||
+      normalize([item.term,item.definition,item.sources].join(' ')).includes(query));
+    const pages = Math.ceil(matches.length / perPage);
+    $('all-history-count').textContent = history.length ? history.length + ' 個' : '';
+    body.closest('.history-table').hidden = !matches.length;
+    $('history-back').hidden = pages < 2;
+    $('history-more').hidden = pages < 2;
+    $('history-back').disabled = page === 0;
+    $('history-more').disabled = page + 1 >= pages;
+    $('history-page').textContent = matches.length ? (page+1) + ' / ' + pages + ' 頁' : '';
+    body.replaceChildren();
+    for (const item of matches.slice(page*perPage,(page+1)*perPage)) {
+      const row = make('tr');
+      const header = make('th', item.term);
+      header.scope = 'row';
+      row.append(header, make('td', item.definition), make('td', item.sources),
+        make('td', item.correct + '／' + item.attempts));
+      body.append(row);
+    }
+  }
+
+  async function refreshHistory() {
+    if (loading) return;
+    try {
+      const result = await rpc('listHistory');
+      history = result.history.sort((a,b) => b.lastAt-a.lastAt);
+      page = 0;
+      paint();
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }
+
+  field.addEventListener('change', async () => {
+    const file = field.files[0];
+    if (!file || loading) return;
+    loading = true;
+    field.disabled = true;
+    try {
+      if (file.size > 12*1024*1024) throw new Error('檔案超過 12 MB。');
+      const packet = JSON.parse(await file.text());
+      if (packet.format !== 'wordstudy-history-v1' || !Array.isArray(packet.words) || !packet.words.length) {
+        throw new Error('請選「匯出已學單字」產生的 JSON 檔。');
+      }
+      for (let index = 0; index < packet.words.length; index += 600) {
+        status.textContent = '匯入 ' + Math.min(index+600,packet.words.length) + ' / ' + packet.words.length + ' 個字…';
+        const updated = await rpc('importHistory', {format:packet.format,words:packet.words.slice(index,index+600)});
+        history = updated.history;
+      }
+      history.sort((a,b) => b.lastAt-a.lastAt);
+      page = 0;
+      paint();
+      status.textContent = '已更新展示紀錄，共 ' + history.length + ' 個已學單字。';
+    } catch (error) {
+      status.textContent = error.message || '讀取檔案失敗。';
+    } finally {
+      loading = false;
+      field.disabled = false;
+      field.value = '';
+      await refreshHistory();
+    }
+  });
+  search.addEventListener('input', () => {page=0; paint()});
+  $('history-back').addEventListener('click', () => {page--; paint()});
+  $('history-more').addEventListener('click', () => {page++; paint()});
+  $('refresh').addEventListener('click', refreshHistory);
+  refreshHistory();
+}
+
+startLibrary();
+startHistory();
+
+$('refresh').addEventListener('click', () => loadWords('已重新讀取單字'));
+window.addEventListener('pageshow', event => { if (event.persisted) loadWords(); });
+loadWords();
+</script>
+
+</body>
+</html>
