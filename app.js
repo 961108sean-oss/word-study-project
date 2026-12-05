@@ -180,9 +180,8 @@ function startTest(){saveTestPreferences();const type=settings.testType,n=settin
 function renderMatch(){if(!state.session){const cards=[],terms=new Set(),definitions=new Set();for(const c of shuffle(state.deck)){const t=normalize(c.term),d=normalize(c.definition);if(terms.has(t)||definitions.has(d))continue;terms.add(t);definitions.add(d);cards.push(c);if(cards.length===6)break}state.session={cards,tiles:shuffle(cards.flatMap(c=>[{id:c.id,text:c.term,side:0},{id:c.id,text:c.definition,side:1}])),selected:[],matched:[],started:Date.now(),penalty:0}}const m=state.session;if(m.matched.length===m.cards.length&&!m.finishedAt)m.finishedAt=Date.now();const elapsed=()=>(((m.finishedAt||Date.now())-m.started)/1000+m.penalty).toFixed(1);$('#stage').innerHTML=`<div class="practice-panel"><div class="practice-top"><div><h2>配對</h2><p>依序點選英文和對應中文，消除全部卡片。</p></div><strong id="match-time">${elapsed()} 秒</strong></div><div class="match-grid">${m.tiles.map((t,i)=>`<button data-tile="${i}" class="tile ${m.matched.includes(t.id)?'matched':''} ${m.selected.includes(i)?'picked':''}" ${m.matched.includes(t.id)?'disabled':''}>${esc(t.text)}</button>`).join('')}</div><div id="match-result"></div></div>`;bind($('#stage'));clearInterval(gameTimer);gameTimer=setInterval(()=>{if($('#match-time'))$('#match-time').textContent=elapsed()+' 秒'},100);if(m.matched.length===m.cards.length){clearInterval(gameTimer);const time=elapsed();$('#match-time').textContent=time+' 秒';$('#match-result').innerHTML=`<div class="feedback good"><strong>全部配對成功！${time} 秒</strong><button class="primary" data-action="restart">再挑戰一次</button></div>`;bind($('#match-result'))}}
 function tile(i){const m=state.session;if(m.lock||m.selected.includes(i)||m.matched.includes(m.tiles[i].id))return;m.selected.push(i);if(m.selected.length===2){const[a,b]=m.selected.map(i=>m.tiles[i]);if(a.id===b.id&&a.side!==b.side){m.matched.push(a.id);review(m.cards.find(c=>c.id===a.id),true);m.selected=[];renderMatch()}else{m.penalty+=3;m.lock=true;renderMatch();toast('再試一次 · 加 3 秒');setTimeout(()=>{if(state.page!=='study'||state.mode!=='match'||state.session!==m||!$('#stage'))return;m.selected=[];m.lock=false;renderMatch()},650)}}else renderMatch()}
 function renderBlast(){if(!state.session){$('#stage').innerHTML='<div class="result"><h2>限時挑戰</h2><p>選出正確的意思，答對得 100 分；答錯扣 3 秒。</p><button class="primary" data-action="start-blast">開始挑戰</button></div>';bind($('#stage'));return}const b=state.session;if(b.done){stopCardSpeech();$('#stage').innerHTML=`<div class="result"><h2>${b.score} 分</h2><p>本輪答對 ${b.score/100} 題，最佳連擊 ${b.best} 次。</p><button class="primary" data-action="restart">再挑戰</button></div>`;bind($('#stage'));return}if(!b.c){b.round=(b.round||0)+1;b.c=shuffle(state.deck)[0];b.options=shuffle([b.c,...shuffle(state.deck.filter(c=>c.id!==b.c.id&&answer(c)!==answer(b.c))).slice(0,3)])}$('#stage').innerHTML=`<div class="practice-panel blast"><div class="practice-top"><strong>ϟ ${b.score} 分</strong><strong id="blast-time"></strong><strong>連擊 ${b.combo}</strong></div>${questionHeading(b.c)}${practiceOptions(b.options,'data-blast',b.c,null)}</div>`;bind($('#stage'));clearInterval(gameTimer);const tick=()=>{const left=Math.max(0,Math.ceil((b.end-Date.now())/1000));if($('#blast-time'))$('#blast-time').textContent=left+' 秒';if(!left){clearInterval(gameTimer);b.done=true;renderBlast()}};tick();if(!b.done){gameTimer=setInterval(tick,200);readPractice(b.c,b,b.round,!state.reverse)}}
-function weakCards(){return uniqueCards().filter(({s,c})=>{const p=progress(s,c.id);return p.wrong>0&&p.level<3}).map(({s,c,origin})=>({...c,id:origin.set+'::'+origin.card,sourceSet:origin.set,sourceCard:origin.card,studySet:s}))}
-function openWeak(mode){const cards=weakCards();if(!cards.length){toast('目前沒有待加強單字');return}clearTimers();state.weakSet={id:'__weak__',title:'不熟悉單字',subtitle:'來自各單字集的待加強單字',folder:'學習紀錄',cards};state.page='study';state.set='__weak__';state.mode=mode;state.starsOnly=false;state.reverse=false;if(window.wordstudySetUI)window.wordstudySetUI.nextView='mode';resetDeck();renderStudy();const back=$('.study-heading [data-page=library]');if(back)back.onclick=()=>{clearTimers();state.page='stats';state.modal=null;render()};document.querySelectorAll('.study-actions button').forEach(b=>b.hidden=true)}
-function renderStats(){clearTimers();const st=stats(),events=st.events,weak=weakCards();const days=Array.from({length:14},(_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);const date=d.toLocaleDateString('sv-SE');return{date,n:events.filter(e=>new Date(e.at).toLocaleDateString('sv-SE')===date).length}});const max=Math.max(5,...days.map(d=>d.n));shell(`<div class="page-title"><div><h1>學習紀錄</h1></div></div><div class="stats-row"><div><p>今日練習<strong>${st.daily}<small> 次</small></strong></p></div><div><p>已熟悉<strong>${st.mastered}<small> 個</small></strong></p></div><div><p>累積作答<strong>${events.length}<small> 次</small></strong></p></div><div><p>正確率<strong>${events.length?Math.round(events.filter(e=>e.correct).length/events.length*100):0}<small> %</small></strong></p></div></div><section class="practice-panel"><h2>最近 14 天的練習</h2><div class="bar-chart">${days.map(d=>`<div title="${d.date}：${d.n} 次"><span>${d.n}</span><i style="height:${d.n/max*145+3}px"></i><small>${d.date.slice(5)}</small></div>`).join('')}</div></section><section class="practice-panel" id="all-learned-panel"></section><section class="practice-panel"><h2>待加強單字 <span>${weak.length}</span></h2><div class="weak-actions"><button class="primary" data-action="weak-learn" ${weak.length?'':'disabled'}>學習不熟悉單字</button><button data-action="weak-test" ${weak.length?'':'disabled'}>測驗不熟悉單字</button></div>${weak.map(c=>`<div class="word-row"><strong>${window.wordstudyLookup?.text(c.term)||esc(c.term)}</strong><span>${esc(c.definition)}</span><small>${esc(records[c.studySet]?.data.title||'課程單字')} · 答錯 ${progress(c.sourceSet,c.sourceCard).wrong} 次</small><button data-open="${c.studySet}">去練習 →</button></div>`).join('')||'<div class="empty">目前沒有待加強單字。</div>'}</section>`)}
+function openWeak(mode,word){const cards=learnedHistory.summary().weak.filter(card=>!word||card.id===word);if(!cards.length){toast('目前沒有待加強單字');return}clearTimers();state.weakSet={id:'__weak__',title:'不熟悉單字',subtitle:'來自各單字集的待加強單字',folder:'學習紀錄',cards};state.page='study';state.set='__weak__';state.mode=mode;state.starsOnly=false;state.reverse=false;if(window.wordstudySetUI)window.wordstudySetUI.nextView='mode';resetDeck();renderStudy();const back=$('.study-heading [data-page=library]');if(back)back.onclick=()=>{clearTimers();state.page='stats';state.modal=null;render()};document.querySelectorAll('.study-actions button').forEach(b=>b.hidden=true)}
+function renderStats(){clearTimers();const st=stats(),events=st.events,{mastered,weak}=learnedHistory.summary();const days=Array.from({length:14},(_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);const date=d.toLocaleDateString('sv-SE');return{date,n:events.filter(e=>new Date(e.at).toLocaleDateString('sv-SE')===date).length}});const max=Math.max(5,...days.map(d=>d.n));shell(`<div class="page-title"><div><h1>學習紀錄</h1></div></div><div class="stats-row"><div><p>今日練習<strong>${st.daily}<small> 次</small></strong></p></div><div><p>已熟悉<strong>${mastered}<small> 個</small></strong></p></div><div><p>累積作答<strong>${events.length}<small> 次</small></strong></p></div><div><p>正確率<strong>${events.length?Math.round(events.filter(e=>e.correct).length/events.length*100):0}<small> %</small></strong></p></div></div><section class="practice-panel"><h2>最近 14 天的練習</h2><div class="bar-chart">${days.map(d=>`<div title="${d.date}：${d.n} 次"><span>${d.n}</span><i style="height:${d.n/max*145+3}px"></i><small>${d.date.slice(5)}</small></div>`).join('')}</div></section><section class="practice-panel" id="all-learned-panel"></section><section class="practice-panel"><h2>待加強單字 <span>${weak.length}</span></h2><div class="weak-actions"><button class="primary" data-action="weak-learn" ${weak.length?'':'disabled'}>學習不熟悉單字</button><button data-action="weak-test" ${weak.length?'':'disabled'}>測驗不熟悉單字</button></div>${weak.map(c=>`<div class="word-row"><strong>${window.wordstudyLookup?.text(c.term)||esc(c.term)}</strong><span>${esc(c.definition)}</span><small>${esc(c.title||'課程單字')} · 答錯 ${c.wrong} 次</small><button type="button" data-review-word="${esc(c.id)}">去練習 →</button></div>`).join('')||'<div class="empty">目前沒有待加強單字。</div>'}</section>`);for(const button of $$('[data-review-word]')) button.onclick=()=>openWeak('learn',button.dataset.reviewWord)}
 function renderSettings(){clearTimers();googleLearning.prepare();shell(`<div class="page-title"><div><h1>設定與備份</h1></div></div><section class="settings-grid">${googleLearning.panel()}${window.__wordstudyLocalOnly?'':`<div class="practice-panel"><h2>帳號與跨裝置同步</h2><p>${account?esc(account.name):'登入後，手機和電腦會共用你的單字集、星號與練習紀錄。'}</p>${account?'<button class="primary" data-action="sync">立即同步</button><a class="text-btn" href="/signout-with-chatgpt?return_to=%2F" target="_top">登出</a>':'<a class="primary" href="/signin-with-chatgpt?return_to=%2F" target="_top">使用 ChatGPT 帳號登入</a>'}<p class="muted">離線修改會保留在目前裝置。上線後自動同步；同時編輯的單字集會保留衝突副本。</p><div class="sync-details">${esc(syncStatus)}</div></div>`}<div class="practice-panel"><h2>練習偏好</h2><label class="setting-row">深色模式<input type="checkbox" id="dark" ${settings.dark?'checked':''}></label><label class="setting-row">自動朗讀英文<input type="checkbox" id="auto-read" ${settings.autoRead?'checked':''}></label><label class="setting-row">英文發音速度<select id="speed"><option value="0.65" ${settings.speed===.65?'selected':''}>慢速</option><option value="0.85" ${!settings.speed||settings.speed===.85?'selected':''}>適中</option><option value="1" ${settings.speed===1?'selected':''}>正常</option></select></label><p class="muted">空白鍵翻面，← → 換卡；1–4 選答案，是非題用 1、2。</p></div><div class="practice-panel"><h2>備份與搬移</h2><p>完整備份包含單字集、星號與所有練習紀錄。匯入時合併資料，已有的內容會保留。</p><button data-action="backup">↓ 匯出完整備份</button><button data-action="restore">↑ 匯入備份</button><input type="file" id="restore-file" accept="application/json" hidden><hr><h3>最近刪除</h3><div id="trash"></div><hr><button id="source-info">教材來源與授權</button></div></section>`);$('#source-info').onclick=()=>window.wordstudySources.open();$('#dark').onchange=e=>saveSetting('dark',e.target.checked);$('#auto-read').onchange=e=>saveSetting('autoRead',e.target.checked);$('#speed').onchange=e=>saveSetting('speed',Number(e.target.value));$('#restore-file').onchange=restore;const trash=$('#trash');trash.innerHTML=Object.entries(records).filter(([,r])=>r.data.kind==='set'&&r.data.deleted).map(([id,r])=>`<div class="word-row"><span>${esc(r.data.title)}</span><button data-restore="${esc(id)}">還原</button></div>`).join('')||'<p class="muted">目前沒有已刪除的單字集。</p>';trash.querySelectorAll('[data-restore]').forEach(el=>el.onclick=()=>{const id=el.dataset.restore;put(id,{...records[id].data,deleted:false});renderSettings();toast('已還原單字集')})}
 function saveSetting(k,v){settings[k]=v;persistSettings();renderSettings();applyTheme()}
 function modal(type,set){state.modal={type,set};renderModal()}
@@ -226,7 +225,7 @@ const learnedHistory = (() => {
   function cardDetails(card, set) {
     return {
       term: card.term, definition: card.definition, pos: card.pos || '',
-      title: records[set]?.data.title || ''
+      title: records[set]?.data.title || card.title || ''
     };
   }
 
@@ -249,15 +248,19 @@ const learnedHistory = (() => {
       const card = event.term ? event : cardIndexes.get(cards)?.get(event.card);
       if (typeof card?.term !== 'string' || !card.term.trim()) continue;
       const key = card.term.trim().replace(/\s+/g,' ').toLowerCase();
-      const item = entries.get(key) || {attempts:0, correct:0, lastAt:0, sources:new Set()};
+      const item = entries.get(key) || {key, attempts:0, correct:0, streak:0, lastAt:0, sources:new Set()};
       if (event.kind === 'review') {
         item.attempts++;
         if (event.correct) item.correct++;
+        item.streak = event.correct ? item.streak + 1 : 0;
       }
       const title = event.title || original?.title;
       if (typeof title === 'string' && title) item.sources.add(title);
       if (event.at >= item.lastAt) {
-        Object.assign(item, {term:card.term, definition:String(card.definition || ''), lastAt:event.at});
+        Object.assign(item, {
+          term:card.term, definition:String(card.definition || ''), pos:String(card.pos || ''),
+          title, sourceSet:event.set || 'history', sourceCard:event.card || key, lastAt:event.at
+        });
       }
       entries.set(key, item);
     }
@@ -266,7 +269,12 @@ const learnedHistory = (() => {
   }
 
   function download(items) {
-    const payload = {format:'wordstudy-history-v1', words:items};
+    const payload = {
+      format:'wordstudy-history-v1',
+      words:items.map(({term,definition,lastAt,sources,attempts,correct}) => ({
+        term,definition,lastAt,sources,attempts,correct
+      }))
+    };
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload)], {type:'application/json'}));
     const link = document.createElement('a');
     link.href = url;
@@ -328,7 +336,16 @@ const learnedHistory = (() => {
     paint();
   }
 
-  return {cardDetails, markView, render};
+  function summary() {
+    const items = words();
+    return {
+      mastered:items.filter(item => item.streak >= 3).length,
+      weak:items.filter(item => item.attempts > item.correct && item.streak < 3)
+        .map(item => ({...item,id:item.key,wrong:item.attempts-item.correct}))
+    };
+  }
+
+  return {cardDetails, markView, render, summary};
 })();
 
 const googleLearning = (() => {
@@ -351,8 +368,16 @@ const googleLearning = (() => {
   }
 
   function eventFrom(id, data, source) {
-    if (!data || !['review','study-view'].includes(data.kind) || id.length > 2048
+    if (!data || id.length > 2048
         || !Number.isSafeInteger(data.at) || data.at <= 0 || data.at > 8640000000000000) return null;
+    if (data.kind === 'exam-attempt' && typeof data.question === 'string' && data.question.length > 0) {
+      return {
+        id, kind:data.kind, at:data.at, question:data.question.slice(0,500),
+        examId:String(data.examId || '').slice(0,500), family:String(data.family || '').slice(0,80),
+        manual:data.manual === true, correct:typeof data.correct === 'boolean' ? data.correct : null
+      };
+    }
+    if (!['review','study-view'].includes(data.kind)) return null;
     const set = typeof data.set === 'string' ? data.set : '';
     const card = typeof data.card === 'string' ? data.card : '';
     if (set.length > 1024 || card.length > 1024) return null;
@@ -378,8 +403,9 @@ const googleLearning = (() => {
       if (current && !data.deleted && (current.deleted || current.at > data.at
           || (current.at === data.at && (!data.term || current.term === data.term)))) return false;
     }
-    if (local && !local.dirty && JSON.stringify(local.data) === JSON.stringify(data)) return false;
-    records[id] = {data, dirty:false, edited:Date.now(), revision:0};
+    const merged = data.kind === 'exam-attempt' ? {...local?.data,...data} : data;
+    if (local && !local.dirty && JSON.stringify(local.data) === JSON.stringify(merged)) return false;
+    records[id] = {data:merged, dirty:false, edited:Date.now(), revision:0};
     return true;
   }
 
@@ -554,7 +580,7 @@ const googleLearning = (() => {
     let count = 0;
     for (const [id,row] of Object.entries(guest)) {
       const event = eventFrom(id,row?.data,guest);
-      if (!event || event.deleted || !event.term) continue;
+      if (!event || event.deleted || (event.kind !== 'exam-attempt' && !event.term)) continue;
       const existing = records[id]?.data;
       if (existing?.deleted || (existing && existing.at >= event.at)) continue;
       const {id:eventId,...data} = event;
@@ -571,7 +597,7 @@ const googleLearning = (() => {
     if (!client) return '';
     const signedIn = identity
       ? `<p>${esc(identity.label)}</p><div class="weak-actions"><button type="button" class="primary" data-action="sync">立即同步</button><button type="button" data-action="google-sign-out">登出 Google</button></div>
-        <p class="muted">翻卡與作答紀錄會同步到這個帳號。</p>
+        <p class="muted">翻卡與作答統計會同步到這個帳號。</p>
         <button type="button" data-action="google-import-guest">加入這台裝置的訪客紀錄</button>`
       : '<p>用同一個 Google 帳號，在不同裝置查看你學過的單字。</p><button type="button" class="primary" data-action="google-sign-in">使用 Google 登入</button>';
     return `<div class="practice-panel"><h2>帳號與跨裝置同步</h2>${signedIn}

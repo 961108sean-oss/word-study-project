@@ -8,9 +8,13 @@ service cloud.firestore {
       function validEvent() {
         let event = request.resource.data;
         return eventId.matches('^[0-9a-f]{64}$')
-          && event.keys().hasOnly(['id', 'kind', 'set', 'card', 'term', 'definition', 'pos', 'title', 'at', 'correct', 'deleted'])
-          && event.keys().hasAll(['id', 'kind', 'set', 'card', 'term', 'definition', 'pos', 'title', 'at', 'correct', 'deleted'])
           && event.id is string && event.id.size() > 0 && event.id.size() <= 2048
+          && event.at is int && event.at > 0 && event.at <= 8640000000000000
+          && (validWord(event) || validExam(event));
+      }
+      function validWord(event) {
+        return event.keys().hasOnly(['id', 'kind', 'set', 'card', 'term', 'definition', 'pos', 'title', 'at', 'correct', 'deleted'])
+          && event.keys().hasAll(['id', 'kind', 'set', 'card', 'term', 'definition', 'pos', 'title', 'at', 'correct', 'deleted'])
           && event.kind in ['review', 'study-view']
           && event.set is string && event.set.size() <= 1024
           && event.card is string && event.card.size() <= 1024
@@ -18,8 +22,16 @@ service cloud.firestore {
           && event.definition is string && event.definition.size() <= 4000
           && event.pos is string && event.pos.size() <= 80
           && event.title is string && event.title.size() <= 500
-          && event.at is int && event.at > 0 && event.at <= 8640000000000000
           && event.correct is bool && event.deleted is bool;
+      }
+      function validExam(event) {
+        return event.keys().hasOnly(['id', 'kind', 'at', 'question', 'examId', 'family', 'manual', 'correct'])
+          && event.keys().hasAll(['id', 'kind', 'at', 'question', 'examId', 'family', 'manual', 'correct'])
+          && event.kind == 'exam-attempt'
+          && event.question is string && event.question.size() > 0 && event.question.size() <= 500
+          && event.examId is string && event.examId.size() <= 500
+          && event.family is string && event.family.size() <= 80
+          && event.manual is bool && (event.correct == null || event.correct is bool);
       }
       allow get, list: if ownsHistory();
       allow create: if ownsHistory() && validEvent();

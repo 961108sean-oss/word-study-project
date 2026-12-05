@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <base target="_top">
   <title>學習統計｜背單字程式</title>
+<script>
+try {
+  const view = new URLSearchParams(location.search).get('view');
+  if (!view && localStorage.getItem('wordstudy-google-session') === '1') {
+    location.replace(new URL('../../?page=stats', location.href));
+  }
+} catch {}
+</script>
+
   <meta name="color-scheme" content="dark">
 <style>
 :root {
@@ -151,7 +160,7 @@ select { color: var(--text); background: var(--panel); border: 1px solid var(--l
       <div><h1 id="dashboard-title">學習統計</h1></div>
       <a class="primary app-link" href="./practice.html?mode=weak">練習不熟單字</a>
     </section>
-    <div class="exchange" aria-label="公開試用"><strong>公開試用</strong><p>操作存在這個瀏覽器。範例工作表供檢視。</p><a href="https://docs.google.com/spreadsheets/d/1Uw-nYKb-_M08hxJ0aiJEp2-IJTFrvYtqbNwNFgSlvkg/edit?gid=0#gid=0" target="_blank" rel="noopener">公開 Google 試算表 ↗</a></div>
+    <div class="exchange" aria-label="公開試用"><strong>公開試用</strong><p>操作存在這個瀏覽器。範例工作表供檢視。</p><div class="actions"><a href="../../?page=stats">Google 帳號學習統計</a><a href="https://docs.google.com/spreadsheets/d/1Uw-nYKb-_M08hxJ0aiJEp2-IJTFrvYtqbNwNFgSlvkg/edit?gid=0#gid=0" target="_blank" rel="noopener">公開 Google 試算表 ↗</a></div></div>
     <section class="exchange" id="app-history" aria-labelledby="all-history-title">
       <h2 id="all-history-title">完整 App 已學單字 <span id="all-history-count"></span></h2>
       <p>在完整版的「學習紀錄」匯出已學單字，再把檔案匯入這裡。</p>
