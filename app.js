@@ -8,7 +8,7 @@ const shuffle=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floo
 const normalize=s=>s.trim().toLowerCase().replace(/[.,!?，。！？]/g,'').replace(/\s+/g,' ');
 const today=()=>new Date().toLocaleDateString('sv-SE');
 const seed=[['第一課','A Sense of Place','adapt|適應|v.','convenience|便利設施；使生活便利的事物|n.','harvest|收割；採收|v.','livelihood|生計；謀生方式|n.','means|方法；手段|n.','rely on|依靠；依賴|phr.','survival|生存；存活|n.','transformation|轉變；重大改變|n.','typical|典型的；平常的|adj.','utilize|利用；運用|v.','aspect|方面；層面|n.','associated with|與……有關聯|phr.','attachment|依戀；情感上的連結|n.','distinctive|獨特的；有特色的|adj.','historical|歷史的；與歷史有關的|adj.','industrial|工業的|adj.','proud of|為……感到自豪|phr.','quality of life|生活品質|phr.','suburb|郊區|n.','surroundings|周圍環境|n.'],['第二課','Something Borrowed','admire|欣賞；讚賞|v.','case|例子；情況|n.','debate|辯論；爭論|n.','influence|影響；影響力|n.','meaning|意思；意義|n.','offend|冒犯；使人不悅|v.','original|原本的；最初的|adj.','particular|特定的；某一個的|adj.','stereotype|刻板印象|n.','valuable|有價值的；珍貴的|adj.','complicated|複雜的|adj.','expression|表達方式；用語|n.','logical|合乎邏輯的；合理的|adj.','predictable|可預測的；可預料的|adj.','pronounce|發音；讀出|v.','replace|取代；替換|v.','similarly|同樣地；相似地|adv.','suitable|合適的；適當的|adj.','translate|翻譯|v.','version|版本；某種形式|n.']];
-const storageKey='wordnest-v1-'+(account?.id||'guest');let records={};try{records=JSON.parse(localStorage.getItem(storageKey)||'{}')}catch{}
+let storageKey='wordnest-v1-'+(account?.id||'guest');let records={};try{records=JSON.parse(localStorage.getItem(storageKey)||'{}')}catch{}
 let settings;try{settings=JSON.parse(localStorage.getItem('wordnest-settings')||'{}')}catch{settings={}}
 if(!records||typeof records!=='object'||Array.isArray(records))records={};
 records=Object.assign(Object.create(null),records);
@@ -17,16 +17,17 @@ if(typeof settings.dark!=='boolean')settings.dark=true;
 if(typeof settings.autoRead!=='boolean')settings.autoRead=true;
 if(typeof settings.cardRandom!=='boolean')settings.cardRandom=false;
 if(typeof settings.testRandom!=='boolean')settings.testRandom=false;
-let state={page:new URLSearchParams(location.search).get('page')==='stats'?'stats':'courses' ,set:null,mode:'cards',search:'',filter:'all',flip:false,index:0,deck:[],reverse:false,starsOnly:false,auto:false,session:null,modal:null,folder:'全部',listSearch:''};
+const freshState=()=>({page:['stats','settings'].includes(new URLSearchParams(location.search).get('page'))?new URLSearchParams(location.search).get('page'):'courses' ,set:null,mode:'cards',search:'',filter:'all',flip:false,index:0,deck:[],reverse:false,starsOnly:false,auto:false,session:null,modal:null,folder:'全部',listSearch:''});
+let state=freshState();
 let syncStatus=account?'連線中':'本機儲存',syncing=false,initialized=false,syncTimer,autoTimer,gameTimer,installPrompt;
 function persist(){try{localStorage.setItem(storageKey,JSON.stringify(records))}catch{toast('裝置空間不足，請立即匯出備份')} }
 let derived=null;const cardIndexes=new WeakMap();
 function reviewIndex(){if(derived)return derived;const events=Object.values(records).map(r=>r.data).filter(d=>d.kind==='review'&&!d.deleted).sort((a,b)=>a.at-b.at),bySet=new Map(),byCard=new Map();for(const event of events){if(!bySet.has(event.set))bySet.set(event.set,[]);bySet.get(event.set).push(event);const key=JSON.stringify([event.set,event.card]);let item=byCard.get(key);if(!item){item={events:[],level:0,wrong:0,last:null};byCard.set(key,item)}item.events.push(event);if(event.correct)item.level++;else{item.level=0;item.wrong++}item.last=event}return derived={events,bySet,byCard}}
 function put(id,data){const r=records[id];records[id]={data,revision:r?.revision||0,dirty:true,edited:Date.now()};if(data.kind==='review'||r?.data?.kind==='review')derived=null;persist();scheduleSync()}
-function seedData(){if(!window.__wordstudyLocalOnly)seed.forEach((s,n)=>{const id='unit-'+(n+1);if(records[id])return;put(id,{kind:'set',seeded:true,title:s[0],subtitle:s[1],folder:'Reflect 4',color:n?'peach':'mint',cards:s.slice(2).map((w,i)=>{const [term,definition,pos]=w.split('|');return{id:'w'+i,term,definition,pos}})})});for(const s of sets()){if(!builtIn(s)||records['set-bookmark:'+s.id])continue;try{if(localStorage.getItem('wordstudy-bookmark:'+(account?.id||'guest')+':'+s.id)==='true')put('set-bookmark:'+s.id,{kind:'set-bookmark',set:s.id,value:true})}catch{}}}
+function seedData(){if(!window.__wordstudyLocalOnly)seed.forEach((s,n)=>{const id='unit-'+(n+1);if(records[id])return;put(id,{kind:'set',seeded:true,title:s[0],subtitle:s[1],folder:'Reflect 4',color:n?'peach':'mint',cards:s.slice(2).map((w,i)=>{const [term,definition,pos]=w.split('|');return{id:'w'+i,term,definition,pos}})})});for(const s of sets()){if(!builtIn(s)||records['set-bookmark:'+s.id])continue;try{if(localStorage.getItem('wordstudy-bookmark:'+storageKey.slice('wordnest-v1-'.length)+':'+s.id)==='true')put('set-bookmark:'+s.id,{kind:'set-bookmark',set:s.id,value:true})}catch{}}}
 const sets=()=>Object.entries(records).filter(([,r])=>r.data.kind==='set'&&!r.data.deleted).map(([id,r])=>({id,...r.data}));
 const builtIn=s=>!['unit-1','unit-2'].includes(s.id)&&!!(s.seeded||s.course||s.id?.startsWith('course:'));
-const isSetSaved=id=>{const row=records['set-bookmark:'+id];if(row)return row.data.value===true;try{return localStorage.getItem('wordstudy-bookmark:'+(account?.id||'guest')+':'+id)==='true'}catch{return false}};
+const isSetSaved=id=>{const row=records['set-bookmark:'+id];if(row)return row.data.value===true;try{return localStorage.getItem('wordstudy-bookmark:'+storageKey.slice('wordnest-v1-'.length)+':'+id)==='true'}catch{return false}};
 const librarySets=()=>sets().filter(s=>!builtIn(s)||isSetSaved(s.id));
 window.wordstudyLibrary={isBuiltIn:id=>builtIn(sets().find(s=>s.id===id)||{}),isSaved:isSetSaved,toggle(id){const value=!isSetSaved(id);put('set-bookmark:'+id,{kind:'set-bookmark',set:id,value});toast(value?'已加入我的單字集':'已從我的單字集移除');return value}};
 const current=()=>state.set==='__weak__'?state.weakSet:sets().find(s=>s.id===state.set);
@@ -38,7 +39,7 @@ const starred=(set,card)=>{const origin=sourceOf(set,card);return records['star:
 function star(set,card){const shownSet=set,shownCard=card,origin=sourceOf(set,card),value=!starred(set,card);put('star:'+origin.set+':'+origin.card,{kind:'star',value});if(state.page!=='study'){render();return}document.querySelectorAll('[data-star="'+CSS.escape(shownCard)+'"]').forEach(b=>{b.classList.toggle('on',value);b.textContent=value?'★':'☆'});const c=state.deck[state.index];if(c?.id===shownCard)document.querySelectorAll('[data-action=star-card]').forEach(b=>{b.classList.toggle('on',value);b.textContent=value?'★':'☆'});document.querySelectorAll('[data-scope=star]').forEach(b=>b.textContent='學習星號單字（'+current().cards.filter(c=>starred(shownSet,c.id)).length+'）');if(state.starsOnly)renderWords()}
 function review(card,correct){const id='review:'+uid();put(id,{kind:'review',set:card.sourceSet||state.set,card:card.sourceCard||card.id,correct,at:Date.now(),...learnedHistory.cardDetails(card,card.sourceSet||state.set)});return id}
 function scheduleSync(){clearTimeout(syncTimer);syncTimer=setTimeout(sync,1000)}
-async function sync(){if(!account||syncing)return;const beforeSets=JSON.stringify(sets());syncing=true;syncStatus='同步中…';syncBadge();try{
+async function sync(){if(googleLearning.isSignedIn())return googleLearning.flush();if(!account||syncing)return;const beforeSets=JSON.stringify(sets());syncing=true;syncStatus='同步中…';syncBadge();try{
  const res=await fetch('/api/sync',{cache:'no-store'});if(!res.ok)throw Error(res.status===401?'請重新登入':'無法連線');
  const remote=await res.json();let conflicts=0;derived=null;
  for(const row of remote.records){const local=records[row.id];if(!local||!local.dirty){records[row.id]={...row,dirty:false};continue}
@@ -51,7 +52,7 @@ async function sync(){if(!account||syncing)return;const beforeSets=JSON.stringif
  for(let i=0;i<dirty.length;i+=100){const batch=dirty.slice(i,i+100),resp=await fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({records:batch})});if(!resp.ok)throw Error('同步失敗');const result=await resp.json();for(const saved of result.saved){const local=records[saved.id],sent=batch.find(r=>r.id===saved.id);if(!local||!sent)continue;local.revision=saved.revision;if(local.data===sent.data&&local.edited===sent.edited)local.dirty=false}if(result.conflicts.length)scheduleSync()}
  persist();syncStatus='已同步 · '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});if(conflicts)toast('同時編輯的內容已保留為衝突副本');if((state.page==='home'||state.page==='library'&&beforeSets!==JSON.stringify(sets()))&&!state.modal)render();
 }catch(e){if(!initialized){seedData();initialized=true}persist();syncStatus=navigator.onLine?'同步未完成 · 點此重試':'離線 · 修改已保留';}finally{syncing=false;syncBadge()}}
-function syncBadge(){const el=$('#sync');if(el)el.innerHTML='<span class="sync-dot '+(syncStatus.startsWith('已同步')?'ok':'')+'"></span>'+esc(syncStatus)}
+function syncBadge(){const el=$('#sync');if(el)el.innerHTML='<span class="sync-dot '+(syncStatus.startsWith('已同步')?'ok':'')+'"></span>'+esc(window.wordstudyGoogle&&!googleLearning.isSignedIn()?'Google 登入':syncStatus)}
 function toast(text){let el=$('#toast');if(!el){el=document.createElement('div');el.id='toast';el.setAttribute('role','status');document.body.appendChild(el)}el.textContent=text;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),3500)}
 let cardReadMuted=false;
 function stopCardSpeech(){window.NativeApp?.stopSpeaking?.();window.speechSynthesis?.cancel()}
@@ -84,7 +85,7 @@ async function download(name,text,type='text/plain'){if(window.NativeApp){Native
 function stats(){const cards=uniqueCards();const mastered=cards.filter(({s,c})=>progress(s,c.id).level>=3).length,due=cards.filter(({s,c})=>progress(s,c.id).due).length;const events=reviewIndex().events;const daily=events.filter(e=>new Date(e.at).toLocaleDateString('sv-SE')===today()).length;let streak=0,d=new Date();const dates=new Set(events.map(e=>new Date(e.at).toLocaleDateString('sv-SE')));if(!dates.has(d.toLocaleDateString('sv-SE')))d.setDate(d.getDate()-1);while(dates.has(d.toLocaleDateString('sv-SE'))){streak++;d.setDate(d.getDate()-1)}return{total:cards.length,mastered,due,daily,streak,events}}
 const navIcon=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
 const icons={home:'⌂',courses:navIcon('<path d="M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v15M6 8h3M15 8h3"/>'),exams:navIcon('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/>'),library:navIcon('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16"/>'),stats:navIcon('<path d="M12 3v9h9A9 9 0 1 1 12 3zM16 3a7 7 0 0 1 5 5h-5z"/>'),settings:'⚙'};
-function shell(content){root.innerHTML=`<aside><a class="brand" href="#" data-action="home"><span class="brandmark">字</span><span class="brand-name">背單字程式</span></a><div class="side-label">你的學習空間</div><nav>${[['courses','課程選擇'],['exams','考古題'],['library','我的單字集'],['stats','學習紀錄']].map(([p,t])=>`<button class="nav ${state.page===p?'active':''}" data-page="${p}"><span>${icons[p]}</span>${t}${p==='library'?`<small>${librarySets().length}</small>`:''}</button>`).join('')}</nav><div class="side-label folder-label">資料夾 <button data-action="new-folder" title="建立資料夾">＋</button></div>${folderNames().map(f=>`<button class="folder-nav" data-folder="${esc(f)}"><span>▱</span>${esc(f)}</button>`).join('')}<div class="side-bottom"><div class="profile"><b>${account||window.__wordstudyLocalOnly?'字':'訪'}</b><div><strong>${account?'我的學習帳號':window.__wordstudyLocalOnly?'本機使用':'訪客模式'}</strong><small>${account?'跨裝置同步已啟用':window.__wordstudyLocalOnly?'本機儲存':'登入以啟用同步'}</small></div></div></div></aside><div class="workspace"><header><div class="breadcrumb">我的學習空間 <span>/</span> ${state.page==='study'?esc(current()?.title||'學習'):({courses:'課程選擇',exams:'考古題',home:'今日練習',library:'我的單字集',stats:'學習紀錄',settings:'設定與備份'})[state.page]}</div><div class="header-right"><button id="sync" class="sync" data-action="sync"></button><button class="avatar" data-page="settings" aria-label="${window.__wordstudyLocalOnly?'設定':'帳號設定'}">字</button></div></header><main>${content}</main></div><div id="modal-root"></div>`;syncBadge();bind();if(state.modal)renderModal()}
+function shell(content){root.innerHTML=`<aside><a class="brand" href="#" data-action="home"><span class="brandmark">字</span><span class="brand-name">背單字程式</span></a><div class="side-label">你的學習空間</div><nav>${[['courses','課程選擇'],['exams','考古題'],['library','我的單字集'],['stats','學習紀錄']].map(([p,t])=>`<button class="nav ${state.page===p?'active':''}" data-page="${p}"><span>${icons[p]}</span>${t}${p==='library'?`<small>${librarySets().length}</small>`:''}</button>`).join('')}</nav><div class="side-label folder-label">資料夾 <button data-action="new-folder" title="建立資料夾">＋</button></div>${folderNames().map(f=>`<button class="folder-nav" data-folder="${esc(f)}"><span>▱</span>${esc(f)}</button>`).join('')}<div class="side-bottom"><div class="profile"><b>${account||window.__wordstudyLocalOnly?'字':'訪'}</b><div><strong>${googleLearning.label()?esc(googleLearning.label()):account?'我的學習帳號':window.__wordstudyLocalOnly?'本機使用':'訪客模式'}</strong><small>${googleLearning.isSignedIn()||account?'跨裝置同步已啟用':window.__wordstudyLocalOnly?'本機儲存':'登入以啟用同步'}</small></div></div></div></aside><div class="workspace"><header><div class="breadcrumb">我的學習空間 <span>/</span> ${state.page==='study'?esc(current()?.title||'學習'):({courses:'課程選擇',exams:'考古題',home:'今日練習',library:'我的單字集',stats:'學習紀錄',settings:'設定與備份'})[state.page]}</div><div class="header-right"><button id="sync" class="sync" data-action="sync"></button><button class="avatar" data-page="settings" aria-label="${window.__wordstudyLocalOnly?'設定':'帳號設定'}">字</button></div></header><main>${content}</main></div><div id="modal-root"></div>`;syncBadge();bind();if(state.modal)renderModal()}
 function applyTheme(){document.documentElement.dataset.theme=settings.dark?'dark':'light';const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute('content',settings.dark?'#1b1e28':'#f8f9fc')}
 function render(){if(state.page!=='exams')window.wordstudyPauseMockAudio?.();applyTheme();if(state.page==='courses'||state.page==='exams'){clearTimers();return window.wordstudyCatalogUI.render(state.page)}if(state.page==='study')return renderStudy();if(state.page==='stats'){renderStats();learnedHistory.render();return window.wordstudyCatalogUI.renderStats()}if(state.page==='settings')return renderSettings();renderHome()}
 function setCard(s){const known=s.cards.filter(c=>progress(s.id,c.id).level>=3).length,seen=s.cards.filter(c=>progress(s.id,c.id).seen).length;return `<article class="set-card ${s.color==='peach'?'peach':'mint'}"><div class="set-top"><span class="set-icon">${s.color==='peach'?'文':'Aa'}</span><button class="icon-btn" data-edit="${esc(s.id)}" aria-label="編輯 ${esc(s.title)}">⋯</button></div>${s.folder?`<span class="eyebrow">${esc(s.folder)}</span>`:''}<h3><button data-open="${esc(s.id)}">${esc(s.title)}</button></h3>${!s.course&&s.subtitle?`<p>${esc(s.subtitle)}</p>`:''}<div class="set-meta"><span>${s.cards.length} 個單字</span><span>英語 → 中文</span></div><div class="progress-track"><i style="width:${s.cards.length?known/s.cards.length*100:0}%"></i></div><div class="set-foot"><small>${known?'已熟悉 '+known+' 個':seen?'已練習 '+seen+' 個':''}</small><button data-open="${esc(s.id)}">${seen?'繼續學習':'開始學習'} <span>↗</span></button></div></article>`}
@@ -182,14 +183,14 @@ function renderBlast(){if(!state.session){$('#stage').innerHTML='<div class="res
 function weakCards(){return uniqueCards().filter(({s,c})=>{const p=progress(s,c.id);return p.wrong>0&&p.level<3}).map(({s,c,origin})=>({...c,id:origin.set+'::'+origin.card,sourceSet:origin.set,sourceCard:origin.card,studySet:s}))}
 function openWeak(mode){const cards=weakCards();if(!cards.length){toast('目前沒有待加強單字');return}clearTimers();state.weakSet={id:'__weak__',title:'不熟悉單字',subtitle:'來自各單字集的待加強單字',folder:'學習紀錄',cards};state.page='study';state.set='__weak__';state.mode=mode;state.starsOnly=false;state.reverse=false;if(window.wordstudySetUI)window.wordstudySetUI.nextView='mode';resetDeck();renderStudy();const back=$('.study-heading [data-page=library]');if(back)back.onclick=()=>{clearTimers();state.page='stats';state.modal=null;render()};document.querySelectorAll('.study-actions button').forEach(b=>b.hidden=true)}
 function renderStats(){clearTimers();const st=stats(),events=st.events,weak=weakCards();const days=Array.from({length:14},(_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);const date=d.toLocaleDateString('sv-SE');return{date,n:events.filter(e=>new Date(e.at).toLocaleDateString('sv-SE')===date).length}});const max=Math.max(5,...days.map(d=>d.n));shell(`<div class="page-title"><div><h1>學習紀錄</h1></div></div><div class="stats-row"><div><p>今日練習<strong>${st.daily}<small> 次</small></strong></p></div><div><p>已熟悉<strong>${st.mastered}<small> 個</small></strong></p></div><div><p>累積作答<strong>${events.length}<small> 次</small></strong></p></div><div><p>正確率<strong>${events.length?Math.round(events.filter(e=>e.correct).length/events.length*100):0}<small> %</small></strong></p></div></div><section class="practice-panel"><h2>最近 14 天的練習</h2><div class="bar-chart">${days.map(d=>`<div title="${d.date}：${d.n} 次"><span>${d.n}</span><i style="height:${d.n/max*145+3}px"></i><small>${d.date.slice(5)}</small></div>`).join('')}</div></section><section class="practice-panel" id="all-learned-panel"></section><section class="practice-panel"><h2>待加強單字 <span>${weak.length}</span></h2><div class="weak-actions"><button class="primary" data-action="weak-learn" ${weak.length?'':'disabled'}>學習不熟悉單字</button><button data-action="weak-test" ${weak.length?'':'disabled'}>測驗不熟悉單字</button></div>${weak.map(c=>`<div class="word-row"><strong>${window.wordstudyLookup?.text(c.term)||esc(c.term)}</strong><span>${esc(c.definition)}</span><small>${esc(records[c.studySet]?.data.title||'課程單字')} · 答錯 ${progress(c.sourceSet,c.sourceCard).wrong} 次</small><button data-open="${c.studySet}">去練習 →</button></div>`).join('')||'<div class="empty">目前沒有待加強單字。</div>'}</section>`)}
-function renderSettings(){clearTimers();shell(`<div class="page-title"><div><h1>設定與備份</h1></div></div><section class="settings-grid">${window.__wordstudyLocalOnly?'':`<div class="practice-panel"><h2>帳號與跨裝置同步</h2><p>${account?esc(account.name):'登入後，手機和電腦會共用你的單字集、星號與練習紀錄。'}</p>${account?'<button class="primary" data-action="sync">立即同步</button><a class="text-btn" href="/signout-with-chatgpt?return_to=%2F" target="_top">登出</a>':'<a class="primary" href="/signin-with-chatgpt?return_to=%2F" target="_top">使用 ChatGPT 帳號登入</a>'}<p class="muted">離線修改會保留在目前裝置。上線後自動同步；同時編輯的單字集會保留衝突副本。</p><div class="sync-details">${esc(syncStatus)}</div></div>`}<div class="practice-panel"><h2>練習偏好</h2><label class="setting-row">深色模式<input type="checkbox" id="dark" ${settings.dark?'checked':''}></label><label class="setting-row">自動朗讀英文<input type="checkbox" id="auto-read" ${settings.autoRead?'checked':''}></label><label class="setting-row">英文發音速度<select id="speed"><option value="0.65" ${settings.speed===.65?'selected':''}>慢速</option><option value="0.85" ${!settings.speed||settings.speed===.85?'selected':''}>適中</option><option value="1" ${settings.speed===1?'selected':''}>正常</option></select></label><p class="muted">空白鍵翻面，← → 換卡；1–4 選答案，是非題用 1、2。</p></div><div class="practice-panel"><h2>備份與搬移</h2><p>完整備份包含單字集、星號與所有練習紀錄。匯入時合併資料，已有的內容會保留。</p><button data-action="backup">↓ 匯出完整備份</button><button data-action="restore">↑ 匯入備份</button><input type="file" id="restore-file" accept="application/json" hidden><hr><h3>最近刪除</h3><div id="trash"></div><hr><button id="source-info">教材來源與授權</button></div></section>`);$('#source-info').onclick=()=>window.wordstudySources.open();$('#dark').onchange=e=>saveSetting('dark',e.target.checked);$('#auto-read').onchange=e=>saveSetting('autoRead',e.target.checked);$('#speed').onchange=e=>saveSetting('speed',Number(e.target.value));$('#restore-file').onchange=restore;const trash=$('#trash');trash.innerHTML=Object.entries(records).filter(([,r])=>r.data.kind==='set'&&r.data.deleted).map(([id,r])=>`<div class="word-row"><span>${esc(r.data.title)}</span><button data-restore="${esc(id)}">還原</button></div>`).join('')||'<p class="muted">目前沒有已刪除的單字集。</p>';trash.querySelectorAll('[data-restore]').forEach(el=>el.onclick=()=>{const id=el.dataset.restore;put(id,{...records[id].data,deleted:false});renderSettings();toast('已還原單字集')})}
+function renderSettings(){clearTimers();googleLearning.prepare();shell(`<div class="page-title"><div><h1>設定與備份</h1></div></div><section class="settings-grid">${googleLearning.panel()}${window.__wordstudyLocalOnly?'':`<div class="practice-panel"><h2>帳號與跨裝置同步</h2><p>${account?esc(account.name):'登入後，手機和電腦會共用你的單字集、星號與練習紀錄。'}</p>${account?'<button class="primary" data-action="sync">立即同步</button><a class="text-btn" href="/signout-with-chatgpt?return_to=%2F" target="_top">登出</a>':'<a class="primary" href="/signin-with-chatgpt?return_to=%2F" target="_top">使用 ChatGPT 帳號登入</a>'}<p class="muted">離線修改會保留在目前裝置。上線後自動同步；同時編輯的單字集會保留衝突副本。</p><div class="sync-details">${esc(syncStatus)}</div></div>`}<div class="practice-panel"><h2>練習偏好</h2><label class="setting-row">深色模式<input type="checkbox" id="dark" ${settings.dark?'checked':''}></label><label class="setting-row">自動朗讀英文<input type="checkbox" id="auto-read" ${settings.autoRead?'checked':''}></label><label class="setting-row">英文發音速度<select id="speed"><option value="0.65" ${settings.speed===.65?'selected':''}>慢速</option><option value="0.85" ${!settings.speed||settings.speed===.85?'selected':''}>適中</option><option value="1" ${settings.speed===1?'selected':''}>正常</option></select></label><p class="muted">空白鍵翻面，← → 換卡；1–4 選答案，是非題用 1、2。</p></div><div class="practice-panel"><h2>備份與搬移</h2><p>完整備份包含單字集、星號與所有練習紀錄。匯入時合併資料，已有的內容會保留。</p><button data-action="backup">↓ 匯出完整備份</button><button data-action="restore">↑ 匯入備份</button><input type="file" id="restore-file" accept="application/json" hidden><hr><h3>最近刪除</h3><div id="trash"></div><hr><button id="source-info">教材來源與授權</button></div></section>`);$('#source-info').onclick=()=>window.wordstudySources.open();$('#dark').onchange=e=>saveSetting('dark',e.target.checked);$('#auto-read').onchange=e=>saveSetting('autoRead',e.target.checked);$('#speed').onchange=e=>saveSetting('speed',Number(e.target.value));$('#restore-file').onchange=restore;const trash=$('#trash');trash.innerHTML=Object.entries(records).filter(([,r])=>r.data.kind==='set'&&r.data.deleted).map(([id,r])=>`<div class="word-row"><span>${esc(r.data.title)}</span><button data-restore="${esc(id)}">還原</button></div>`).join('')||'<p class="muted">目前沒有已刪除的單字集。</p>';trash.querySelectorAll('[data-restore]').forEach(el=>el.onclick=()=>{const id=el.dataset.restore;put(id,{...records[id].data,deleted:false});renderSettings();toast('已還原單字集')})}
 function saveSetting(k,v){settings[k]=v;persistSettings();renderSettings();applyTheme()}
 function modal(type,set){state.modal={type,set};renderModal()}
 function renderModal(){const m=state.modal;if(['folder','folder-manage'].includes(m.type))return renderFolderManager(m);const s=m.set?sets().find(x=>x.id===m.set):null;$('#modal-root').innerHTML=`<div class="modal-overlay editor-overlay"><section class="modal set-editor-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="editor-topbar"><button data-action="close-modal" aria-label="返回">←</button><h2 id="modal-title">${s?'編輯單字集':'建立單字集'}</h2><button class="editor-save" type="submit" form="editor">儲存</button></div><form id="editor"><label class="editor-title-label">標題<input id="set-title" required maxlength="100" value="${esc(s?.title||'')}" placeholder="科目、章節、單元"></label><div class="editor-import-actions"><button type="button" data-action="load-text">直接以文字檔加入</button><button type="button" id="toggle-bulk">貼上多筆單字</button><input type="file" id="text-file" accept=".txt,.tsv,.csv" hidden></div><div class="editor-metadata"><label>資料夾<input id="set-folder" list="folders" maxlength="100" value="${esc(s?.folder||'')}" placeholder="選擇或輸入資料夾"><datalist id="folders">${folderNames().map(f=>`<option value="${esc(f)}">`).join('')}</datalist></label><details><summary>添加描述</summary><label>描述<input id="set-subtitle" maxlength="200" value="${esc(s?.subtitle||'')}"></label></details></div><section id="bulk-editor" ${m.type==='import'?'':'hidden'}><label>單字與定義<textarea id="set-text" rows="7" placeholder="adapt&#9;適應&#10;harvest&#9;收割"></textarea></label><div class="import-options"><label>單字與中文之間的分隔方式<select id="separator"><option value="tab">定位空白 Tab（Excel／Quizlet）</option><option value="comma">逗號 ,（手機手打適用）</option><option value="custom">自訂</option></select></label><input id="custom-separator" hidden maxlength="8" placeholder="自訂分隔符號"><button type="button" data-action="paste-native">貼上剪貼簿</button><button type="button" id="apply-bulk">轉成單字卡</button></div><p id="separator-help" class="muted"></p><div id="import-preview"></div></section><div id="card-editor"></div><button type="button" id="add-editor-card" aria-label="新增單字卡">＋ 新增單字卡</button><div id="editor-error" role="alert"></div><div class="modal-actions">${s?'<button type="button" class="danger" data-action="delete-set">刪除單字集</button>':''}<button type="button" data-action="close-modal">取消</button><button class="primary">${s?'儲存修改':'建立'}</button></div></form></section></div>`;bind($('#modal-root'));let rows=s?s.cards.map(c=>({term:c.term,definition:(c.pos?'('+c.pos+') ':'')+c.definition})):[{term:'',definition:''},{term:'',definition:''}];function readRows(){rows=[...$('#card-editor').querySelectorAll('.editor-word-card')].map(el=>({term:el.querySelector('[data-term]').value,definition:el.querySelector('[data-definition]').value}));return rows}function drawRows(){const y=$('.editor-overlay').scrollTop;$('#card-editor').innerHTML=rows.map((c,i)=>`<article class="editor-word-card"><div><small>${i+1}</small><button type="button" data-remove-row="${i}" aria-label="刪除第 ${i+1} 張單字卡">×</button></div><label>詞語<input data-term value="${esc(c.term)}" autocomplete="off" placeholder="英文單字"></label><label>定義<textarea data-definition rows="2" placeholder="中文意思">${esc(c.definition)}</textarea></label></article>`).join('');$('#card-editor').querySelectorAll('[data-remove-row]').forEach(b=>b.onclick=()=>{readRows();rows.splice(Number(b.dataset.removeRow),1);drawRows()});$('.editor-overlay').scrollTop=y}function toText(){return readRows().filter(c=>c.term.trim()||c.definition.trim()).map(c=>c.term+'\t'+c.definition).join('\n')}drawRows();$('#set-title').focus();$('#add-editor-card').onclick=()=>{readRows();rows.push({term:'',definition:''});drawRows();$('#card-editor').lastElementChild.querySelector('input').focus()};$('#toggle-bulk').onclick=()=>{const bulk=$('#bulk-editor');if(bulk.hidden){$('#set-text').value=toText();bulk.hidden=false;previewImport()}else applyBulk()};function applyBulk(){try{const cards=parseImport();rows=cards.map(c=>({term:c.term,definition:(c.pos?'('+c.pos+') ':'')+c.definition}));drawRows();$('#bulk-editor').hidden=true;$('#editor-error').textContent=''}catch(e){$('#editor-error').textContent=e.message}}$('#apply-bulk').onclick=applyBulk;$('#set-text').oninput=previewImport;$('#separator').onchange=previewImport;$('#custom-separator').oninput=previewImport;$('#text-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const text=await f.text();if(!$('#set-title').value.trim())$('#set-title').value=f.name.replace(/\.[^.]+$/,'');$('#set-text').value=text;$('#separator').value=/\.csv$/i.test(f.name)?'comma':'tab';$('#bulk-editor').hidden=false;previewImport()}catch{$('#editor-error').textContent='無法讀取文字檔'}};$('#editor').onsubmit=e=>{e.preventDefault();try{if($('#bulk-editor').hidden){$('#set-text').value=toText();$('#separator').value='tab'}const cards=parseImport(),title=$('#set-title').value.trim();if(!title)throw Error('請輸入名稱');const seen=new Set();const mapped=cards.map(c=>{const old=s?.cards.find(o=>normalize(o.term)===normalize(c.term)&&!seen.has(o.id)),id=old?.id||uid();seen.add(id);return {...c,id,...(old?.sourceSet?{sourceSet:old.sourceSet,sourceCard:old.sourceCard}:{})}});put(s?.id||'set:'+uid(),{kind:'set',title,subtitle:$('#set-subtitle').value.trim(),folder:$('#set-folder').value.trim(),color:s?.color||'mint',cards:mapped});state.modal=null;if(state.page==='study')resetDeck();render();toast('單字集已儲存')}catch(err){$('#editor-error').textContent=err.message;$('#editor-error').scrollIntoView({block:'nearest'})}};previewImport()}
 function parseImport(){const type=$('#separator').value,sep=type==='tab'?'\t':type==='comma'?',':$('#custom-separator').value;if(!sep)throw Error('請輸入分隔符號');const rows=$('#set-text').value.trim().split(/\r?\n/).filter(s=>s.trim());if(!rows.length)throw Error('請先貼上單字');return rows.map((line,i)=>{let parts;if(type==='comma'){parts=[];let part='',quoted=false;for(let j=0;j<line.length;j++){if(line[j]==='"'){if(quoted&&line[j+1]==='"'){part+='"';j++}else quoted=!quoted}else if(line[j]===','&&!quoted){parts.push(part);part=''}else part+=line[j]}if(quoted)throw Error('第 '+(i+1)+' 行的雙引號未成對');parts.push(part)}else parts=line.split(sep);let term=parts.shift()?.trim(),def=parts.join(sep).trim();if(!term||!def)throw Error('第 '+(i+1)+' 行缺少單字、定義或分隔符號');if(term.length>300||def.length>2000)throw Error('第 '+(i+1)+' 行過長');const pos=def.match(/^\(([^)]+)\)\s*/);return {term,definition:pos?def.slice(pos[0].length):def,pos:pos?.[1]||''}})}
 function previewImport(){if(!$('#import-preview'))return;const help=$('#separator-help');if(help)help.textContent=$('#separator').value==='tab'?'貼上 Excel 兩欄或 Quizlet 匯出內容；不要輸入 [TAB]。':$('#separator').value==='comma'?'每行一張卡，例如 adapt,適應；定義含逗號時請用雙引號包住。':'請填入單字與中文之間使用的符號，例如 |，內容寫成 adapt|適應；每行一張卡。';$('#custom-separator').hidden=$('#separator').value!=='custom';try{const cards=parseImport();$('#import-preview').innerHTML=`<small>預覽 · ${cards.length} 張卡片</small>${cards.slice(0,3).map(c=>`<div><strong>${window.wordstudyLookup?.text(c.term)||esc(c.term)}</strong><span>${esc(c.definition)}</span></div>`).join('')}`;$('#editor-error').textContent=''}catch(e){$('#import-preview').textContent=e.message}}
-async function restore(e){const f=e.target.files[0];if(!f)return;try{
- const data=JSON.parse(await f.text());if(data.format!=='wordnest-v1'||!data.records||typeof data.records!=='object'||Array.isArray(data.records))throw Error('備份格式不正確');
+async function restore(e){const f=e.target.files[0],destination=storageKey;if(!f)return;try{
+ const data=JSON.parse(await f.text());if(destination!==storageKey)return;if(data.format!=='wordnest-v1'||!data.records||typeof data.records!=='object'||Array.isArray(data.records))throw Error('備份格式不正確');
  const entries=Object.entries(data.records);for(const [id,r]of entries){if(!r||typeof r.data!=='object'||!r.data?.kind)throw Error('備份含有無效紀錄');if(r.data.kind==='set'&&(!Array.isArray(r.data.cards)||r.data.cards.some(c=>!c||typeof c.id!=='string'||typeof c.term!=='string'||typeof c.definition!=='string')||new Set(r.data.cards.map(c=>c.id)).size!==r.data.cards.length))throw Error('備份的單字格式不正確')}
  const pending=[];for(const [id,r]of entries){if(!records[id])pending.push([id,r.data]);else if(JSON.stringify(records[id].data)!==JSON.stringify(r.data)&&r.data.kind==='set')pending.push(['set:'+uid(),{...r.data,title:r.data.title+'（匯入副本）'}])}
  for(const [id,data]of pending){const old=records[id];records[id]={data,revision:old?.revision||0,dirty:true,edited:Date.now()}}derived=null;persist();scheduleSync();toast('已合併 '+pending.length+' 筆紀錄');render()
@@ -200,7 +201,7 @@ function submitBlast(picked){
  const correct=picked===b.c.id;review(b.c,correct);if(correct){b.score+=100;b.combo++;b.best=Math.max(b.best,b.combo)}else{b.end-=3000;b.combo=0;toast('正確答案：'+answer(b.c))}b.c=null;renderBlast();
 }
 function bind(scope=root){scope.querySelectorAll('[data-scope]').forEach(el=>el.onclick=()=>setScope(el.dataset.scope==='star'));scope.querySelectorAll('[data-manage-folder]').forEach(el=>el.onclick=()=>modal('folder-manage',el.dataset.manageFolder));scope.querySelectorAll('[data-page]').forEach(el=>el.onclick=()=>{clearTimers();state.page=el.dataset.page;state.folder='全部';render()});scope.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>openSet(el.dataset.open));scope.querySelectorAll('[data-edit]').forEach(el=>el.onclick=()=>modal('edit',el.dataset.edit));scope.querySelectorAll('[data-folder]').forEach(el=>el.onclick=()=>{state.page='library';state.folder=el.dataset.folder;state.filter='all';render()});scope.querySelectorAll('[data-filter]').forEach(el=>el.onclick=()=>{state.filter=el.dataset.filter;render()});scope.querySelectorAll('[data-mode]').forEach(el=>el.onclick=()=>{state.mode=el.dataset.mode;resetDeck();renderStudy()});scope.querySelectorAll('[data-star]').forEach(el=>el.onclick=()=>star(state.set,el.dataset.star));scope.querySelectorAll('[data-speak]').forEach(el=>el.onclick=()=>speak(el.dataset.speak));scope.querySelectorAll('[data-test-choice]').forEach(el=>el.onclick=()=>submitTest(el.dataset.testChoice));scope.querySelectorAll('[data-choice]').forEach(el=>el.onclick=()=>submitAnswer(el.dataset.choice===session().queue[session().i].id,el.dataset.choice));scope.querySelectorAll('[data-tile]').forEach(el=>el.onclick=()=>tile(Number(el.dataset.tile)));scope.querySelectorAll('[data-blast]').forEach(el=>el.onclick=()=>submitBlast(el.dataset.blast));scope.querySelectorAll('[data-action]').forEach(el=>el.onclick=()=>action(el.dataset.action))}
-async function action(a){const c=state.deck[state.index];switch(a){case'weak-learn':openWeak('learn');break;case'weak-test':openWeak('test');break;case'home':state.page='library';render();break;case'new':modal('new');break;case'import':modal('import');break;case'new-folder':modal('folder');break;case'close-modal':state.modal=null;$('#modal-root').innerHTML='';break;case'sync':if(!account){state.page='settings';render()}else await sync();break;case'flip':flipCardFace();break;case'star-card':star(state.set,c.id);break;case'speak-card':speak(c.term);break;case'next':nextCard();break;case'prev':state.index=(state.index-1+state.deck.length)%state.deck.length;state.flip=false;flashcard();readCurrentCard();break;case'know':case'again':{const reviewId=review(c,a==='know');nextCard();if(!document.body.classList.contains('card-page'))renderWords();return reviewId;}case'shuffle':state.deck=shuffle(state.deck);state.index=0;state.session=null;renderStudy();break;case'restart':resetDeck();renderStudy();break;case'auto':state.auto=!state.auto;clearInterval(autoTimer);if(state.auto)autoTimer=setInterval(()=>{if(state.flip)nextCard();else{state.flip=true;flashcard()}},2500);flashcard();break;case'continue':{const q=session();q.i++;q.feedback=null;q.options=null;q.picked=null;renderQuestion();window.scrollTo(0,0);break}case'hint':$('#hint').textContent=session().queue[session().i].term.slice(0,1)+' '+'_ '.repeat(Math.max(0,session().queue[session().i].term.length-1));break;case'listen':speak(session().queue[session().i].term);break;case'start-test':startTest();break;case'next-test':nextTest();break;case'start-blast':state.session={score:0,combo:0,best:0,end:Date.now()+60000};renderBlast();break;case'export-set':{const s=current();download(s.title+'.tsv',s.cards.map(c=>c.term+'\t'+(c.pos?'('+c.pos+') ':'')+c.definition).join('\n'));break}case'share-set':{const s=current();const file=new File([s.cards.map(c=>c.term+'\t'+(c.pos?'('+c.pos+') ':'')+c.definition).join('\n')],s.title+'.tsv',{type:'text/plain'});try{if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],title:s.title});else{download(s.title+'.tsv',await file.text());toast('已匯出分享檔案，可傳給同學後匯入')}}catch{}break}case'backup':download('背單字程式-備份-'+today()+'.json',JSON.stringify({format:'wordnest-v1',records},null,2),'application/json');break;case'restore':$('#restore-file').click();break;case'paste-native':{try{const text=window.NativeApp?window.prompt('wordstudy-native:'+JSON.stringify({action:'paste'}),''):await navigator.clipboard.readText();if(text){$('#set-text').value=text;previewImport()}else toast('剪貼簿沒有文字')}catch{toast('請直接貼上到文字欄位')}break}case'load-text':$('#text-file').click();break;case'delete-set':if(confirm(account?'刪除這份單字集？刪除狀態會同步到其他裝置，可到「最近刪除」還原。':'刪除這份單字集？可到「最近刪除」還原。')){const id=state.modal.set;put(id,{...records[id].data,deleted:true});state.modal=null;state.page='library';render()}break;case'restore-set':break;case'install':if(installPrompt){await installPrompt.prompt();installPrompt=null}else toast('請用 Edge / Chrome 網址列的安裝按鈕；手機可選「加入主畫面」。');break}}
+async function action(a){const c=state.deck[state.index];switch(a){case'weak-learn':openWeak('learn');break;case'weak-test':openWeak('test');break;case'home':state.page='library';render();break;case'new':modal('new');break;case'import':modal('import');break;case'new-folder':modal('folder');break;case'close-modal':state.modal=null;$('#modal-root').innerHTML='';break;case'sync':if(!account&&!googleLearning.isSignedIn()){state.page='settings';render()}else await sync();break;case'google-sign-in':await googleLearning.login();break;case'google-sign-out':await googleLearning.logout();break;case'google-import-guest':googleLearning.importGuest();break;case'flip':flipCardFace();break;case'star-card':star(state.set,c.id);break;case'speak-card':speak(c.term);break;case'next':nextCard();break;case'prev':state.index=(state.index-1+state.deck.length)%state.deck.length;state.flip=false;flashcard();readCurrentCard();break;case'know':case'again':{const reviewId=review(c,a==='know');nextCard();if(!document.body.classList.contains('card-page'))renderWords();return reviewId;}case'shuffle':state.deck=shuffle(state.deck);state.index=0;state.session=null;renderStudy();break;case'restart':resetDeck();renderStudy();break;case'auto':state.auto=!state.auto;clearInterval(autoTimer);if(state.auto)autoTimer=setInterval(()=>{if(state.flip)nextCard();else{state.flip=true;const card=state.deck[state.index];if(card)learnedHistory.markView(card);flashcard()}},2500);flashcard();break;case'continue':{const q=session();q.i++;q.feedback=null;q.options=null;q.picked=null;renderQuestion();window.scrollTo(0,0);break}case'hint':$('#hint').textContent=session().queue[session().i].term.slice(0,1)+' '+'_ '.repeat(Math.max(0,session().queue[session().i].term.length-1));break;case'listen':speak(session().queue[session().i].term);break;case'start-test':startTest();break;case'next-test':nextTest();break;case'start-blast':state.session={score:0,combo:0,best:0,end:Date.now()+60000};renderBlast();break;case'export-set':{const s=current();download(s.title+'.tsv',s.cards.map(c=>c.term+'\t'+(c.pos?'('+c.pos+') ':'')+c.definition).join('\n'));break}case'share-set':{const s=current();const file=new File([s.cards.map(c=>c.term+'\t'+(c.pos?'('+c.pos+') ':'')+c.definition).join('\n')],s.title+'.tsv',{type:'text/plain'});try{if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],title:s.title});else{download(s.title+'.tsv',await file.text());toast('已匯出分享檔案，可傳給同學後匯入')}}catch{}break}case'backup':download('背單字程式-備份-'+today()+'.json',JSON.stringify({format:'wordnest-v1',records},null,2),'application/json');break;case'restore':$('#restore-file').click();break;case'paste-native':{try{const text=window.NativeApp?window.prompt('wordstudy-native:'+JSON.stringify({action:'paste'}),''):await navigator.clipboard.readText();if(text){$('#set-text').value=text;previewImport()}else toast('剪貼簿沒有文字')}catch{toast('請直接貼上到文字欄位')}break}case'load-text':$('#text-file').click();break;case'delete-set':if(confirm(account?'刪除這份單字集？刪除狀態會同步到其他裝置，可到「最近刪除」還原。':'刪除這份單字集？可到「最近刪除」還原。')){const id=state.modal.set;put(id,{...records[id].data,deleted:true});state.modal=null;state.page='library';render()}break;case'restore-set':break;case'install':if(installPrompt){await installPrompt.prompt();installPrompt=null}else toast('請用 Edge / Chrome 網址列的安裝按鈕；手機可選「加入主畫面」。');break}}
 function keydown(e){
  if(e.repeat||e.defaultPrevented)return;
  if(e.key==='Escape'){if(document.querySelector('dialog[open]'))return;if(state.modal){state.modal=null;const modalRoot=$('#modal-root');if(modalRoot)modalRoot.innerHTML='';e.preventDefault()}return}
@@ -330,7 +331,270 @@ const learnedHistory = (() => {
   return {cardDetails, markView, render};
 })();
 
-render();sync();const poll=account?setInterval(sync,30000):0;
+const googleLearning = (() => {
+  const client = window.wordstudyGoogle;
+  let identity;
+  let active;
+  let watching;
+  let pendingIdentity = client?.wasSignedIn() === true;
+  let authBusy = false;
+  let message = '';
+
+  function loadLocal(key) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || '{}');
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        return Object.assign(Object.create(null), value);
+      }
+    } catch {}
+    return Object.create(null);
+  }
+
+  function eventFrom(id, data, source) {
+    if (!data || !['review','study-view'].includes(data.kind) || id.length > 2048
+        || !Number.isSafeInteger(data.at) || data.at <= 0 || data.at > 8640000000000000) return null;
+    const set = typeof data.set === 'string' ? data.set : '';
+    const card = typeof data.card === 'string' ? data.card : '';
+    if (set.length > 1024 || card.length > 1024) return null;
+    const ownerSet = source[set]?.data;
+    const original = !data.term && Array.isArray(ownerSet?.cards)
+      ? ownerSet.cards.find(entry => entry.id === card) : undefined;
+    return {
+      id, kind:data.kind, set, card, at:data.at,
+      term:String(data.term || original?.term || '').slice(0,400),
+      definition:String(data.definition || original?.definition || '').slice(0,4000),
+      pos:String(data.pos || original?.pos || '').slice(0,80),
+      title:String(data.title || ownerSet?.title || '').slice(0,500),
+      correct:data.correct === true,
+      deleted:data.deleted === true
+    };
+  }
+
+  function absorb(event, sent) {
+    const {id, ...data} = event;
+    const local = records[id];
+    if (local?.dirty && local !== sent) {
+      const current = eventFrom(id,local.data,records);
+      if (current && !data.deleted && (current.deleted || current.at > data.at
+          || (current.at === data.at && (!data.term || current.term === data.term)))) return false;
+    }
+    if (local && !local.dirty && JSON.stringify(local.data) === JSON.stringify(data)) return false;
+    records[id] = {data, dirty:false, edited:Date.now(), revision:0};
+    return true;
+  }
+
+  function status(text) {
+    syncStatus = text;
+    syncBadge();
+    const el = $('#google-sync-status');
+    if (el) el.textContent = text;
+    const authStatus = $('#google-auth-status');
+    if (authStatus) authStatus.textContent = message;
+    const signIn = $('[data-action="google-sign-in"]');
+    if (signIn) signIn.disabled = authBusy;
+  }
+
+  function refreshStats() {
+    derived = null;
+    persist();
+    if (state.page !== 'stats' || state.modal) return;
+    const previous = $('#history-search');
+    const search = previous?.value || '';
+    const focused = previous && document.activeElement === previous;
+    render();
+    const field = $('#history-search');
+    if (field && search) {
+      field.value = search;
+      field.dispatchEvent(new Event('input'));
+    }
+    if (focused) field?.focus();
+  }
+
+  function fail(session) {
+    if (active !== session) return;
+    status(navigator.onLine ? '同步未完成 · 點此重試' : '離線 · 紀錄已保存在此裝置');
+  }
+
+  function connected(session) {
+    if (active !== session) return;
+    status('已同步 · ' + new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}));
+  }
+
+  async function connect(session) {
+    if (session.connecting || session.unsubscribe) return;
+    session.connecting = true;
+    try {
+      const history = await client.openHistory(session.user.id);
+      if (active !== session) return;
+      session.history = history;
+      session.unsubscribe = history.listen((events, fromCache) => {
+        if (active !== session) return;
+        let changed = false;
+        for (const event of events) changed = absorb(event) || changed;
+        if (changed) refreshStats();
+        if (!fromCache) {
+          session.ready = true;
+          flush();
+        }
+      }, () => {
+        session.unsubscribe = undefined;
+        session.history = undefined;
+        session.ready = false;
+        fail(session);
+      });
+    } catch {
+      fail(session);
+    } finally {
+      session.connecting = false;
+    }
+  }
+
+  async function flush() {
+    const session = active;
+    if (!session || session.saving) return;
+    if (!session.history) {
+      status('正在連線…');
+      await connect(session);
+      return;
+    }
+    if (!session.ready) return;
+    const pending = [];
+    for (const [id, row] of Object.entries(records)) {
+      const event = row.dirty && eventFrom(id,row.data,records);
+      if (event) pending.push({event,row});
+    }
+    if (!pending.length) {
+      connected(session);
+      return;
+    }
+    session.saving = true;
+    status('同步中…');
+    let retry = false;
+    try {
+      for (let start = 0; start < pending.length && active === session; start += 60) {
+        const batch = pending.slice(start,start + 60);
+        const saved = await session.history.save(batch.map(item => item.event));
+        if (active !== session) return;
+        let changed = false;
+        saved.forEach((event,index) => {
+          changed = absorb(event,batch[index].row) || changed;
+        });
+        if (changed) refreshStats();
+      }
+      connected(session);
+      retry = true;
+    } catch {
+      fail(session);
+    } finally {
+      session.saving = false;
+      if (retry && active === session) scheduleSync();
+    }
+  }
+
+  function selectIdentity(user) {
+    if (!pendingIdentity && identity?.id === user?.id) return;
+    pendingIdentity = false;
+    active?.unsubscribe?.();
+    active = undefined;
+    identity = user;
+    message = '';
+    clearTimeout(syncTimer);
+    window.wordstudyMockCleanup?.();
+    clearTimers();
+    storageKey = 'wordnest-v1-' + (user ? 'google:' + user.id : 'guest');
+    records = loadLocal(storageKey);
+    derived = null;
+    const page = ['stats','settings'].includes(state.page) ? state.page : 'courses';
+    state = {...freshState(),page};
+    if (user) active = {user,ready:false};
+    status(user ? '正在連線…' : '本機儲存');
+    render();
+    if (user) connect(active);
+  }
+
+  function observe() {
+    watching ??= client.watchIdentity(selectIdentity).catch(error => {
+      watching = undefined;
+      throw error;
+    });
+    return watching;
+  }
+
+  function prepare() {
+    if (client && !watching) observe().catch(() => {});
+  }
+
+  async function login() {
+    if (authBusy) return;
+    authBusy = true;
+    message = '正在開啟 Google 登入…';
+    status(syncStatus);
+    try {
+      await observe();
+      await client.signIn();
+      message = '';
+    } catch (error) {
+      message = error.code === 'auth/popup-closed-by-user' ? '已取消登入。'
+        : error.code === 'auth/popup-blocked' ? '請允許登入彈出視窗，或用 Chrome、Safari 開啟本站。'
+        : '這次無法登入 Google，請稍後重試。';
+    } finally {
+      authBusy = false;
+      status(syncStatus);
+    }
+  }
+
+  async function logout() {
+    try { await client.signOut(); }
+    catch { message = '登出未完成，請再試一次。'; status(syncStatus); }
+  }
+
+  function importGuest() {
+    if (!active) return;
+    const guest = loadLocal('wordnest-v1-guest');
+    let count = 0;
+    for (const [id,row] of Object.entries(guest)) {
+      const event = eventFrom(id,row?.data,guest);
+      if (!event || event.deleted || !event.term) continue;
+      const existing = records[id]?.data;
+      if (existing?.deleted || (existing && existing.at >= event.at)) continue;
+      const {id:eventId,...data} = event;
+      records[eventId] = {data,dirty:true,edited:Date.now(),revision:0};
+      count++;
+    }
+    derived = null;
+    persist();
+    scheduleSync();
+    toast(count ? '已加入 ' + count + ' 筆這台裝置的學習紀錄' : '這台裝置沒有新的訪客紀錄可加入');
+  }
+
+  function panel() {
+    if (!client) return '';
+    const signedIn = identity
+      ? `<p>${esc(identity.label)}</p><div class="weak-actions"><button type="button" class="primary" data-action="sync">立即同步</button><button type="button" data-action="google-sign-out">登出 Google</button></div>
+        <p class="muted">翻卡與作答紀錄會同步到這個帳號。</p>
+        <button type="button" data-action="google-import-guest">加入這台裝置的訪客紀錄</button>`
+      : '<p>用同一個 Google 帳號，在不同裝置查看你學過的單字。</p><button type="button" class="primary" data-action="google-sign-in">使用 Google 登入</button>';
+    return `<div class="practice-panel"><h2>帳號與跨裝置同步</h2>${signedIn}
+      <p id="google-auth-status" class="muted" role="status">${esc(message)}</p>
+      <p id="google-sync-status" class="sync-details" role="status">${esc(syncStatus)}</p></div>`;
+  }
+
+  function start() {
+    if (!pendingIdentity) return false;
+    root.innerHTML = '<main><p role="status">正在確認登入…</p></main>';
+    observe().catch(() => {
+      selectIdentity(null);
+      message = '暫時無法連線 Google。裝置內的紀錄仍然保留。';
+      status(syncStatus);
+    });
+    return true;
+  }
+
+  return {start, prepare, login, logout, importGuest, panel, flush,
+    label:() => identity?.label || '', isSignedIn:() => !!identity};
+})();
+
+if(!googleLearning.start())render();sync();const poll=account?setInterval(sync,30000):0;
 if('serviceWorker'in navigator&&!window.NativeApp&&!window.__wordstudyBundled)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 window.wordnestCleanup=()=>{window.wordstudyMockCleanup?.();clearTimers();clearTimeout(syncTimer);clearInterval(poll);document.removeEventListener('keydown',keydown);document.removeEventListener('visibilitychange',visible);window.removeEventListener('online',online);window.removeEventListener('beforeinstallprompt',install)};
 })();
