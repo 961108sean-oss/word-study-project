@@ -85,7 +85,7 @@ async function download(name,text,type='text/plain'){if(window.NativeApp){Native
 function stats(){const cards=uniqueCards();const mastered=cards.filter(({s,c})=>progress(s,c.id).level>=3).length,due=cards.filter(({s,c})=>progress(s,c.id).due).length;const events=reviewIndex().events;const daily=events.filter(e=>new Date(e.at).toLocaleDateString('sv-SE')===today()).length;let streak=0,d=new Date();const dates=new Set(events.map(e=>new Date(e.at).toLocaleDateString('sv-SE')));if(!dates.has(d.toLocaleDateString('sv-SE')))d.setDate(d.getDate()-1);while(dates.has(d.toLocaleDateString('sv-SE'))){streak++;d.setDate(d.getDate()-1)}return{total:cards.length,mastered,due,daily,streak,events}}
 const navIcon=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
 const icons={home:'⌂',courses:navIcon('<path d="M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v15M6 8h3M15 8h3"/>'),exams:navIcon('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/>'),library:navIcon('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16"/>'),stats:navIcon('<path d="M12 3v9h9A9 9 0 1 1 12 3zM16 3a7 7 0 0 1 5 5h-5z"/>'),settings:'⚙'};
-function shell(content){root.innerHTML=`<aside><a class="brand" href="#" data-action="home"><span class="brandmark">字</span><span class="brand-name">背單字程式</span></a><div class="side-label">你的學習空間</div><nav>${[['courses','課程選擇'],['exams','考古題'],['library','我的單字集'],['stats','學習紀錄']].map(([p,t])=>`<button class="nav ${state.page===p?'active':''}" data-page="${p}"><span>${icons[p]}</span>${t}${p==='library'?`<small>${librarySets().length}</small>`:''}</button>`).join('')}</nav><div class="side-label folder-label">資料夾 <button data-action="new-folder" title="建立資料夾">＋</button></div>${folderNames().map(f=>`<button class="folder-nav" data-folder="${esc(f)}"><span>▱</span>${esc(f)}</button>`).join('')}<div class="side-bottom"><div class="profile"><b>${account||window.__wordstudyLocalOnly?'字':'訪'}</b><div><strong>${googleLearning.label()?esc(googleLearning.label()):account?'我的學習帳號':window.__wordstudyLocalOnly?'本機使用':'訪客模式'}</strong><small>${googleLearning.isSignedIn()||account?'跨裝置同步已啟用':window.__wordstudyLocalOnly?'本機儲存':'登入以啟用同步'}</small></div></div></div></aside><div class="workspace"><header><div class="breadcrumb">我的學習空間 <span>/</span> ${state.page==='study'?esc(current()?.title||'學習'):({courses:'課程選擇',exams:'考古題',home:'今日練習',library:'我的單字集',stats:'學習紀錄',settings:'設定與備份'})[state.page]}</div><div class="header-right"><button id="sync" class="sync" data-action="sync"></button><button class="avatar" data-page="settings" aria-label="${window.__wordstudyLocalOnly?'設定':'帳號設定'}">字</button></div></header><main>${content}</main></div><div id="modal-root"></div>`;syncBadge();bind();if(state.modal)renderModal()}
+function shell(content){root.innerHTML=`<aside><a class="brand" href="#" data-action="home"><span class="brandmark">字</span><span class="brand-name">背單字程式</span></a><div class="side-label">你的學習空間</div><nav>${[['courses','課程選擇'],['exams','考古題'],['library','我的單字集'],['stats','學習紀錄']].map(([p,t])=>`<button class="nav ${state.page===p?'active':''}" data-page="${p}"><span>${icons[p]}</span>${t}${p==='library'?`<small>${librarySets().length}</small>`:''}</button>`).join('')}</nav><div class="side-label folder-label">資料夾 <button data-action="new-folder" title="建立資料夾">＋</button></div>${folderNames().map(f=>`<button class="folder-nav" data-folder="${esc(f)}"><span>▱</span>${esc(f)}</button>`).join('')}<div class="side-bottom"><div class="profile"><b data-profile-avatar>${account||window.__wordstudyLocalOnly?'字':'訪'}</b><div><strong id="signed-in-profile-name">${googleLearning.name()?esc(googleLearning.name()):account?'我的學習帳號':window.__wordstudyLocalOnly?'本機使用':'訪客模式'}</strong><small>${googleLearning.isSignedIn()||account?'跨裝置同步已啟用':window.__wordstudyLocalOnly?'本機儲存':'登入以啟用同步'}</small></div></div></div></aside><div class="workspace"><header><div class="breadcrumb">我的學習空間 <span>/</span> ${state.page==='study'?esc(current()?.title||'學習'):({courses:'課程選擇',exams:'考古題',home:'今日練習',library:'我的單字集',stats:'學習紀錄',settings:'設定與備份'})[state.page]}</div><div class="header-right"><button id="sync" class="sync" data-action="sync"></button><button class="avatar" data-profile-avatar data-page="settings" aria-label="${window.__wordstudyLocalOnly?'設定':'帳號設定'}">字</button></div></header><main>${content}</main></div><div id="modal-root"></div>`;syncBadge();bind();googleLearning.bindProfile();if(state.modal)renderModal()}
 function applyTheme(){document.documentElement.dataset.theme=settings.dark?'dark':'light';const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute('content',settings.dark?'#1b1e28':'#f8f9fc')}
 function render(){if(state.page!=='exams')window.wordstudyPauseMockAudio?.();applyTheme();if(state.page==='courses'||state.page==='exams'){clearTimers();return window.wordstudyCatalogUI.render(state.page)}if(state.page==='study')return renderStudy();if(state.page==='stats'){renderStats();learnedHistory.render();return window.wordstudyCatalogUI.renderStats()}if(state.page==='settings')return renderSettings();renderHome()}
 function setCard(s){const known=s.cards.filter(c=>progress(s.id,c.id).level>=3).length,seen=s.cards.filter(c=>progress(s.id,c.id).seen).length;return `<article class="set-card ${s.color==='peach'?'peach':'mint'}"><div class="set-top"><span class="set-icon">${s.color==='peach'?'文':'Aa'}</span><button class="icon-btn" data-edit="${esc(s.id)}" aria-label="編輯 ${esc(s.title)}">⋯</button></div>${s.folder?`<span class="eyebrow">${esc(s.folder)}</span>`:''}<h3><button data-open="${esc(s.id)}">${esc(s.title)}</button></h3>${!s.course&&s.subtitle?`<p>${esc(s.subtitle)}</p>`:''}<div class="set-meta"><span>${s.cards.length} 個單字</span><span>英語 → 中文</span></div><div class="progress-track"><i style="width:${s.cards.length?known/s.cards.length*100:0}%"></i></div><div class="set-foot"><small>${known?'已熟悉 '+known+' 個':seen?'已練習 '+seen+' 個':''}</small><button data-open="${esc(s.id)}">${seen?'繼續學習':'開始學習'} <span>↗</span></button></div></article>`}
@@ -356,6 +356,7 @@ const googleLearning = (() => {
   let pendingIdentity = client?.wasSignedIn() === true;
   let authBusy = false;
   let message = '';
+  const renderedAvatars = new WeakMap();
 
   function loadLocal(key) {
     try {
@@ -446,6 +447,116 @@ const googleLearning = (() => {
     status('已同步 · ' + new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}));
   }
 
+  function name() {
+    return active?.profile.name || identity?.name || (identity ? 'Google 帳號' : '');
+  }
+
+  function avatar() {
+    if (!identity) return '字';
+    const uploaded = active?.profile.avatar || '';
+    let photo = uploaded.startsWith('data:image/jpeg;base64,') ? uploaded : '';
+    if (!photo) {
+      try {
+        const googlePhoto = new URL(identity.photo);
+        if (googlePhoto.protocol === 'https:' && googlePhoto.hostname.endsWith('.googleusercontent.com')) {
+          photo = googlePhoto.href;
+        }
+      } catch {}
+    }
+    const initial = esc(Array.from(name())[0] || '字');
+    return `<span aria-hidden="true">${initial}</span>${photo
+      ? `<img alt="" src="${esc(photo)}" width="36" height="36" referrerpolicy="no-referrer">` : ''}`;
+  }
+
+  function renderProfile() {
+    const profileName = $('#signed-in-profile-name');
+    if (profileName && identity) profileName.textContent = name();
+    const picture = avatar();
+    for (const holder of $$('[data-profile-avatar]')) {
+      if (renderedAvatars.get(holder) !== picture) {
+        holder.innerHTML = picture;
+        renderedAvatars.set(holder,picture);
+        holder.querySelector('img')?.addEventListener('error',event => event.currentTarget.remove(),{once:true});
+      }
+    }
+    const input = $('#profile-display-name');
+    if (input && !input.closest('form').dataset.edited) input.value = active?.profile.name || '';
+    const form = $('#google-profile-form');
+    const save = $('#profile-save');
+    const reset = $('#profile-reset-photo');
+    if (save) save.disabled = !active?.history || !!form.dataset.saving;
+    if (reset) reset.hidden = !active?.profile.avatar;
+  }
+
+  async function cropAvatar(file) {
+    if (file.size > 8 * 1024 * 1024) throw new Error('頭像需小於 8 MB。');
+    const url = URL.createObjectURL(file);
+    try {
+      const photo = new Image();
+      photo.src = url;
+      await photo.decode();
+      const size = Math.min(photo.naturalWidth, photo.naturalHeight);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 128;
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#eae6fa';
+      context.fillRect(0,0,128,128);
+      context.drawImage(photo,(photo.naturalWidth-size)/2,(photo.naturalHeight-size)/2,size,size,0,0,128,128);
+      return canvas.toDataURL('image/jpeg',0.84);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function bindProfile() {
+    renderProfile();
+    const form = $('#google-profile-form');
+    if (!form) return;
+    const display = $('#profile-display-name');
+    const fileInput = $('#profile-photo-file');
+    const result = $('#profile-save-status');
+    const save = $('#profile-save');
+    const reset = $('#profile-reset-photo');
+    display.addEventListener('input',() => {form.dataset.edited = '1';});
+    async function saveChanges(useGooglePhoto) {
+      const session = active;
+      if (!session?.history || !navigator.onLine) {
+        result.textContent = '請連上網路後再儲存。';
+        return;
+      }
+      form.dataset.saving = '1';
+      save.disabled = reset.disabled = true;
+      result.textContent = '';
+      try {
+        const changes = {};
+        if (form.dataset.edited) changes.name = display.value.trim();
+        if (useGooglePhoto) changes.avatar = '';
+        else if (fileInput.files[0]) {
+          try {changes.avatar = await cropAvatar(fileInput.files[0]);}
+          catch (error) {
+            result.textContent = error.message === '頭像需小於 8 MB。' ? error.message : '這個檔案無法用作頭像。';
+            return;
+          }
+        }
+        if (active !== session) return;
+        if (Object.keys(changes).length) await session.history.saveProfile(changes);
+        if (active !== session) return;
+        delete form.dataset.edited;
+        fileInput.value = '';
+        result.textContent = '已儲存';
+        renderProfile();
+      } catch {
+        result.textContent = '個人資料未儲存，請再試一次。';
+      } finally {
+        delete form.dataset.saving;
+        save.disabled = !active?.history;
+        reset.disabled = false;
+      }
+    }
+    form.addEventListener('submit',event => {event.preventDefault();saveChanges(false);});
+    reset.addEventListener('click',() => saveChanges(true));
+  }
+
   async function connect(session) {
     if (session.connecting || session.unsubscribe) return;
     session.connecting = true;
@@ -453,6 +564,7 @@ const googleLearning = (() => {
       const history = await client.openHistory(session.user.id);
       if (active !== session) return;
       session.history = history;
+      renderProfile();
       session.unsubscribe = history.listen((events, fromCache) => {
         if (active !== session) return;
         let changed = false;
@@ -466,7 +578,17 @@ const googleLearning = (() => {
         session.unsubscribe = undefined;
         session.history = undefined;
         session.ready = false;
+        session.unsubscribeProfile?.();
         fail(session);
+      });
+      session.unsubscribeProfile = history.listenProfile(profile => {
+        if (active !== session) return;
+        session.profile = profile;
+        renderProfile();
+      }, () => {
+        if (active !== session) return;
+        const result = $('#profile-save-status');
+        if (result) result.textContent = '個人資料暫時無法載入。';
       });
     } catch {
       fail(session);
@@ -521,6 +643,7 @@ const googleLearning = (() => {
     if (!pendingIdentity && identity?.id === user?.id) return;
     pendingIdentity = false;
     active?.unsubscribe?.();
+    active?.unsubscribeProfile?.();
     active = undefined;
     identity = user;
     message = '';
@@ -532,7 +655,7 @@ const googleLearning = (() => {
     derived = null;
     const page = ['stats','settings'].includes(state.page) ? state.page : 'courses';
     state = {...freshState(),page};
-    if (user) active = {user,ready:false};
+    if (user) active = {user,ready:false,profile:{}};
     status(user ? '正在連線…' : '本機儲存');
     render();
     if (user) connect(active);
@@ -596,9 +719,18 @@ const googleLearning = (() => {
   function panel() {
     if (!client) return '';
     const signedIn = identity
-      ? `<p>${esc(identity.label)}</p><div class="weak-actions"><button type="button" class="primary" data-action="sync">立即同步</button><button type="button" data-action="google-sign-out">登出 Google</button></div>
+      ? `<p>${esc(identity.email || 'Google 帳號')}</p><div class="weak-actions"><button type="button" class="primary" data-action="sync">立即同步</button><button type="button" data-action="google-sign-out">登出 Google</button></div>
         <p class="muted">翻卡與作答統計會同步到這個帳號。</p>
-        <button type="button" data-action="google-import-guest">加入這台裝置的訪客紀錄</button>`
+        <button type="button" data-action="google-import-guest">加入這台裝置的訪客紀錄</button>
+        <form id="google-profile-form">
+          <h3>個人資料</h3>
+          <label for="profile-display-name">使用者名稱</label>
+          <input id="profile-display-name" type="text" autocomplete="nickname" maxlength="60" placeholder="${esc(identity.name || 'Google 帳號')}">
+          <label for="profile-photo-file">頭像</label>
+          <input id="profile-photo-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+          <div class="weak-actions"><button id="profile-save" type="submit" class="primary" disabled>儲存個人資料</button><button id="profile-reset-photo" type="button" hidden>使用 Google 頭像</button></div>
+          <p id="profile-save-status" class="muted" role="status"></p>
+        </form>`
       : '<p>用同一個 Google 帳號，在不同裝置查看你學過的單字。</p><button type="button" class="primary" data-action="google-sign-in">使用 Google 登入</button>';
     return `<div class="practice-panel"><h2>帳號與跨裝置同步</h2>${signedIn}
       <p id="google-auth-status" class="muted" role="status">${esc(message)}</p>
@@ -616,8 +748,8 @@ const googleLearning = (() => {
     return true;
   }
 
-  return {start, prepare, login, logout, importGuest, panel, flush,
-    label:() => identity?.label || '', isSignedIn:() => !!identity};
+  return {start, prepare, login, logout, importGuest, panel, flush, name, avatar, bindProfile,
+    isSignedIn:() => !!identity};
 })();
 
 if(!googleLearning.start())render();sync();const poll=account?setInterval(sync,30000):0;

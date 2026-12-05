@@ -47,3 +47,38 @@
 .answer-line{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.answer-detail-button{padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--accent);font-size:13px;line-height:1.7}.exam-confirm-row{display:flex;justify-content:flex-end;margin-top:20px}.exam-confirm-row .primary{min-width:112px}.answer-details{width:min(720px,calc(100vw - 28px));max-height:86dvh;padding:0;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--text);overscroll-behavior:contain}.answer-details::backdrop{background:#11121bb8}.answer-details>header{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;height:auto;padding:16px 24px;border-bottom:1px solid var(--line);background:var(--panel);z-index:1}.answer-details>header h2{font-size:19px}.answer-details>header button{background:none;border:0;color:var(--muted);font-size:26px;min-width:40px;min-height:40px;padding:0}.answer-details-body{padding:22px 26px;font-size:14px;line-height:1.9}.answer-details-body h3{font-size:14px;margin:22px 0 8px}.answer-details-body p{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}.explanation-key{font-weight:600;color:var(--accent)}.explanation-options>div{padding:10px 0;border-bottom:1px solid var(--line)}.explanation-options>div:last-child{border:0}.explanation-options b{display:inline-block;min-width:24px;color:var(--accent)}.explanation-passage{margin-top:20px}.explanation-passage summary{cursor:pointer;font-weight:600}.explanation-figure{display:block;max-width:100%;height:auto;margin:20px auto}@media(max-width:600px){.answer-details{width:100%;margin:auto auto 0;border-radius:20px 20px 0 0;max-height:88dvh}.answer-details-body{padding:18px 22px}.answer-details>header{padding:10px 22px}}
 
 html.ios input,html.ios textarea,html.ios select{font-size:16px!important}html.ios button{touch-action:manipulation}html.ios body.card-page .flash-wrap{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html.ios .set-topbar{padding-top:env(safe-area-inset-top,0px);height:calc(64px + env(safe-area-inset-top,0px))}html.ios .mode-page-header{padding-top:env(safe-area-inset-top,0px);min-height:calc(64px + env(safe-area-inset-top,0px))}html.ios .editor-topbar{padding-top:env(safe-area-inset-top,0px);height:calc(66px + env(safe-area-inset-top,0px))}html.ios .set-editor-modal{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))!important}html.ios .answer-details-body{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}.answer-details{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}@media(max-width:600px){html.ios aside{height:calc(64px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px)}html.ios .workspace{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}html.ios .workspace>header{height:calc(58px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}}
+/* Google account profile */
+.profile > b, .avatar[data-profile-avatar] {
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+[data-profile-avatar] img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.profile > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#google-profile-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+#google-profile-form h3, #profile-save-status {
+  margin: 0;
+}
+#google-profile-form input {
+  min-width: 0;
+  max-width: 100%;
+}
+#profile-save-status:empty {
+  display: none;
+}

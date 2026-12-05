@@ -40,7 +40,9 @@
         if (user) localStorage.setItem(hint, '1');
         else localStorage.removeItem(hint);
       } catch {}
-      receive(user ? {id:user.uid, label:user.email || user.displayName || 'Google 帳號'} : null);
+      receive(user ? {
+        id:user.uid, email:user.email || '', name:user.displayName || '', photo:user.photoURL || ''
+      } : null);
     });
   }
 
@@ -70,10 +72,21 @@
     const dbApi = await firestore;
     const db = dbApi.getFirestore(app);
     const collection = dbApi.collection(db, 'users', userId, 'learning');
+    const profile = dbApi.doc(db,'users',userId,'settings','profile');
     function checkUser() {
       if (auth.currentUser?.uid !== userId) throw new Error('帳號已切換');
     }
     return {
+      listenProfile(receive, fail) {
+        checkUser();
+        return dbApi.onSnapshot(profile, document => {
+          if (auth.currentUser?.uid === userId) receive(document.data() || {});
+        }, fail);
+      },
+      saveProfile(changes) {
+        checkUser();
+        return dbApi.setDoc(profile,changes,{merge:true});
+      },
       listen(receive, fail) {
         checkUser();
         return dbApi.onSnapshot(collection, {includeMetadataChanges:true}, snapshot => {
