@@ -396,7 +396,14 @@ function readAppHistory_(sheet) {
   return values.slice(1)
     .filter(row => typeof row[0] === 'string' && row[0].trim())
     .map(([term, definition, sources, attempts, correct, lastAt]) =>
-      ({term, definition, sources, attempts, correct, lastAt:Number(lastAt)}));
+      ({term, definition, sources, attempts, correct, lastAt:timeOf_(lastAt)}));
+}
+
+// 試算表裡存成日期給人看；程式內部用毫秒比較先後
+function timeOf_(value) {
+  if (value instanceof Date) return value.getTime();
+  const number = Number(value);
+  return Number.isFinite(number) ? number : Date.parse(value);
 }
 
 function importAppHistory_(book, history, input) {
@@ -429,7 +436,7 @@ function importAppHistory_(book, history, input) {
   const sheet = book.getSheetByName(HISTORY_TAB) || book.insertSheet(HISTORY_TAB);
   const rows = [...merged.values()].map(item =>
     [asText(item.term), asText(String(item.definition)), asText(String(item.sources)),
-     item.attempts, item.correct, item.lastAt]);
+     item.attempts, item.correct, new Date(item.lastAt)]);
   const capacity = sheet.getMaxRows();
   if (rows.length + 1 > capacity) sheet.insertRowsAfter(capacity, rows.length + 1 - capacity);
   sheet.getRange(1,1,rows.length+1,HISTORY_HEADERS.length).setValues([HISTORY_HEADERS,...rows]);

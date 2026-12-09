@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "背單字程式",
-  "short_name": "背單字程式",
+  "name": "背單字的東西",
+  "short_name": "背單字的東西",
   "description": "英文單字卡與練習工具",
   "lang": "zh-Hant",
   "start_url": "./",
