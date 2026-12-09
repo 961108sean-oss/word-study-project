@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <base target="_top">
-  <title>學習統計｜背單字程式</title>
+  <title>學習統計｜背單字的東西</title>
   <meta name="color-scheme" content="dark">
 <style>
 :root {
@@ -137,7 +137,7 @@ select { color: var(--text); background: var(--panel); border: 1px solid var(--l
 </head>
 <body data-page="library" data-view="<?= catalogMode ? 'words' : 'history' ?>" data-preview="<?= preview ? 'yes' : 'no' ?>">
   <header class="top"><div class="top-inner">
-    <a class="brand" href="<?= baseUrl ?>?page=library"><span class="brandmark">字</span><span>背單字程式</span></a>
+    <a class="brand" href="<?= baseUrl ?>?page=library"><span class="brandmark">字</span><span>背單字的東西</span></a>
     <nav aria-label="主要選單">
       <a id="record-nav" href="<?= baseUrl ?>?page=library">學習統計</a>
       <a id="catalog-nav" href="<?= baseUrl ?>?page=library&amp;view=words">單字庫</a>
@@ -149,6 +149,11 @@ select { color: var(--text); background: var(--panel); border: 1px solid var(--l
     <section class="intro">
       <div><h1 id="dashboard-title">學習統計</h1></div>
       <a class="primary app-link" href="<?= baseUrl ?>?page=practice&amp;mode=weak">練習不熟單字</a>
+    </section>
+    <section class="exchange" id="account-box" aria-labelledby="account-title" hidden>
+      <h2 id="account-title">我的 Google 試算表</h2>
+      <p id="account-email"></p>
+      <div class="actions"><a class="app-link" id="account-sheet" href="#" target="_blank" rel="noopener">開啟我的試算表 ↗</a></div>
     </section>
     <section class="exchange" id="app-history" aria-labelledby="all-history-title">
       <h2 id="all-history-title">完整 App 已學單字 <span id="all-history-count"></span></h2>
@@ -244,7 +249,19 @@ async function rpc(action, input = null) {
     error.code = result.code;
     throw error;
   }
+  showAccount(result.account);
   return result;
+}
+
+// 顯示目前登入的 Google 帳號，以及這個帳號專屬試算表的連結。
+function showAccount(account) {
+  const box = $('account-box');
+  if (!box || !account || !account.sheetUrl) return;
+  $('account-email').textContent = account.email
+    ? '目前登入：' + account.email + '。紀錄只存在這個帳號的試算表。'
+    : '紀錄只存在你目前登入帳號的試算表。';
+  $('account-sheet').href = account.sheetUrl;
+  box.hidden = false;
 }
 
 function setNotice(message, problem = false) {
@@ -510,7 +527,7 @@ $('new-word').hidden = !catalog;
 $('count-unrated').parentElement.hidden = !catalog;
 $('score-filter').querySelector('[value="new"]').hidden = !catalog;
 if (catalog) {
-  document.title = '單字庫｜背單字程式';
+  document.title = '單字庫｜背單字的東西';
   $('dashboard-title').textContent = '單字庫';
   $('list-heading').firstChild.textContent = '單字列表 ';
   $('score-filter').querySelector('[value="all"]').textContent = '全部單字';

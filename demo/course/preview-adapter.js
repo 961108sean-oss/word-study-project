@@ -5,6 +5,7 @@
   const props = new Map();
   const book = {
     getId: () => 'public-course-demo',
+    getUrl: () => '',
     getSheetByName: name => Object.hasOwn(database,name) ? table(database[name]) : null,
     insertSheet(name) { database[name]=[]; return table(database[name]); }
   };
@@ -33,13 +34,15 @@
   const SpreadsheetApp = {
     getActiveSpreadsheet: () => book,
     openById: () => book,
+    create: () => book,
     flush: () => localStorage.setItem(storageKey,JSON.stringify(database))
   };
-  const PropertiesService = {getScriptProperties: () => ({
+  const PropertiesService = {getUserProperties: () => ({
     getProperty: name => props.get(name),
     setProperty: (name,value) => props.set(name,value)
   })};
-  const LockService = {getScriptLock: () => ({waitLock(){},tryLock:()=>true,releaseLock(){}})};
+  const LockService = {getUserLock: () => ({waitLock(){},tryLock:()=>true,releaseLock(){}})};
+  const Session = {getActiveUser: () => ({getEmail: () => ''})};
   const Utilities = {getUuid: () => crypto.randomUUID()};
   const TAB_NAME = 'Words';
 const WORD_HEADERS = ['ID', 'English', '中文', '詞性', '更新時間', '版本'];
@@ -66,7 +69,7 @@ function doGet(event) {
   template.weakMode = params.mode === 'weak';
   template.catalogMode = params.view === 'words';
   return template.evaluate()
-    .setTitle(titles[page] + '｜背單字程式')
+    .setTitle(titles[page] + '｜背單字的東西')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
@@ -74,30 +77,84 @@ function include_(filename) {
   return HtmlService.createHtmlOutputFromFile(filename).getContent();
 }
 
+// 每個 Google 帳號各有一份試算表，ID 存在該帳號自己的 UserProperties。
+const BOOK_NAME = '背單字學習紀錄';
+const BOOK_KEY = 'WORD_SHEET_ID';
+
+function prepareWordSheet_(book) {
+  const sheet = book.getSheetByName(TAB_NAME) || book.insertSheet(TAB_NAME);
+  if (!sheet.getLastRow()) {
+    const rows = EXAMPLES.map(([term, definition, pos]) =>
+      new WordCard(Utilities.getUuid(), term, definition, pos, new Date().toISOString(), 1).toRow());
+    sheet.getRange(1, 1, rows.length + 1, WORD_HEADERS.length).setValues([WORD_HEADERS, ...rows]);
+    sheet.setFrozenRows(1);
+  } else {
+    new SheetWordRepository(sheet).assertHeader();
+  }
+  return sheet;
+}
+
+// 部署者可在綁定的試算表執行一次，讓自己的帳號沿用這份既有紀錄。
 function setupProject() {
   const book = SpreadsheetApp.getActiveSpreadsheet();
-  if (!book) throw new Error('請從新建的 Google 試算表開啟 Apps Script，再執行設定。');
-  const lock = LockService.getScriptLock();
+  if (!book) throw new Error('請從 Google 試算表開啟 Apps Script，再執行設定。');
+  const lock = LockService.getUserLock();
   lock.waitLock(12000);
   try {
-    const existing = PropertiesService.getScriptProperties().getProperty('WORD_SHEET_ID');
-    if (existing && existing !== book.getId()) {
-      throw new Error('已設定其他試算表，請建立獨立的 Apps Script 專案。');
-    }
-    const sheet = book.getSheetByName(TAB_NAME) || book.insertSheet(TAB_NAME);
-    if (!sheet.getLastRow()) {
-      const rows = EXAMPLES.map(([term, definition, pos]) =>
-        new WordCard(Utilities.getUuid(), term, definition, pos, new Date().toISOString(), 1).toRow());
-      sheet.getRange(1, 1, rows.length + 1, WORD_HEADERS.length).setValues([WORD_HEADERS, ...rows]);
-      sheet.setFrozenRows(1);
-    } else {
-      new SheetWordRepository(sheet).assertHeader();
-    }
+    prepareWordSheet_(book);
     SpreadsheetApp.flush();
-    PropertiesService.getScriptProperties().setProperty('WORD_SHEET_ID', book.getId());
+    PropertiesService.getUserProperties().setProperty(BOOK_KEY, book.getId());
   } finally {
     lock.releaseLock();
   }
+}
+
+function openUserBook_() {
+  const props = PropertiesService.getUserProperties();
+  const id = props.getProperty(BOOK_KEY);
+  if (id) {
+    try {
+      return SpreadsheetApp.openById(id);
+    } catch (error) {
+      console.warn('找不到原本的試算表，改建新的一份。', error);
+    }
+  }
+  const legacy = legacyOwnerBook_();
+  if (legacy) {
+    props.setProperty(BOOK_KEY, legacy.getId());
+    return legacy;
+  }
+  const book = SpreadsheetApp.create(BOOK_NAME);
+  const first = book.getSheets()[0];
+  first.setName(TAB_NAME);
+  prepareWordSheet_(book);
+  SpreadsheetApp.flush();
+  props.setProperty(BOOK_KEY, book.getId());
+  return book;
+}
+
+// 舊版把唯一一份試算表記在 ScriptProperties。只有那份試算表的擁有者會沿用它，其他人改建自己的。
+function legacyOwnerBook_() {
+  try {
+    const legacyId = PropertiesService.getScriptProperties().getProperty(BOOK_KEY);
+    if (!legacyId) return null;
+    const book = SpreadsheetApp.openById(legacyId);
+    const owner = book.getOwner();
+    const me = Session.getActiveUser().getEmail();
+    return owner && me && owner.getEmail() === me ? book : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function accountInfo_(book) {
+  let email = '';
+  try {
+    email = Session.getActiveUser().getEmail();
+  } catch (error) {
+    email = '';
+  }
+  return {email, sheetUrl: book.getUrl()};
 }
 
 class WordCard {
@@ -308,9 +365,7 @@ function validateCard_(input) {
 }
 
 function getRepository_() {
-  const id = PropertiesService.getScriptProperties().getProperty('WORD_SHEET_ID');
-  if (!id) throw new WordAppError('SETUP', '請先從 Apps Script 編輯器執行 setupProject。');
-  const book = SpreadsheetApp.openById(id);
+  const book = openUserBook_();
   const sheet = book.getSheetByName(TAB_NAME);
   if (!sheet) throw new WordAppError('FORMAT', '找不到 Words 工作表。');
   const repository = new SheetWordRepository(sheet);
@@ -385,13 +440,14 @@ function runWordAction(action, input) {
   if (!['list', 'create', 'update', 'delete', 'import', 'answer', 'resetRating', 'listHistory', 'importHistory'].includes(action)) {
     return {ok: false, code: 'ACTION', message: '不支援的操作。'};
   }
-  const lock = LockService.getScriptLock();
+  const lock = LockService.getUserLock();
   if (!lock.tryLock(12000)) return {ok: false, code: 'BUSY', message: '目前使用中，請稍後再試。'};
   try {
     const {book, repository} = getRepository_();
+    const account = accountInfo_(book);
     if (action === 'listHistory' || action === 'importHistory') {
       const history = readAppHistory_(book.getSheetByName(HISTORY_TAB));
-      return {ok:true, history:action === 'importHistory' ? importAppHistory_(book, history, input) : history};
+      return {ok:true, account, history:action === 'importHistory' ? importAppHistory_(book, history, input) : history};
     }
     const service = new WordService(repository);
     const scores = new FamiliarityRepository(book);
@@ -423,7 +479,7 @@ function runWordAction(action, input) {
       SpreadsheetApp.flush();
       if (['delete', 'answer', 'resetRating'].includes(action)) ratings = scores.list();
     }
-    return {ok: true, words: ratedWords_(service, ratings), createdId, imported, practice};
+    return {ok: true, account, words: ratedWords_(service, ratings), createdId, imported, practice};
   } catch (error) {
     if (error instanceof WordAppError) return {ok: false, code: error.code, message: error.message};
     console.error(error);

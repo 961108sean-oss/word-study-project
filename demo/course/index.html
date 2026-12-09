@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <base target="_top">
-  <title>學習統計｜背單字程式</title>
+  <title>學習統計｜背單字的東西</title>
 <script>
 try {
   const view = new URLSearchParams(location.search).get('view');
@@ -147,7 +147,7 @@ select { color: var(--text); background: var(--panel); border: 1px solid var(--l
 </head>
 <body data-page="library" data-view="history" data-preview="no">
   <header class="top"><div class="top-inner">
-    <a class="brand" href="./index.html"><span class="brandmark">字</span><span>背單字程式</span></a>
+    <a class="brand" href="./index.html"><span class="brandmark">字</span><span>背單字的東西</span></a>
     <nav aria-label="主要選單">
       <a id="record-nav" href="./index.html">學習統計</a>
       <a id="catalog-nav" href="./index.html?view=words">單字庫</a>
@@ -160,7 +160,12 @@ select { color: var(--text); background: var(--panel); border: 1px solid var(--l
       <div><h1 id="dashboard-title">學習統計</h1></div>
       <a class="primary app-link" href="./practice.html?mode=weak">練習不熟單字</a>
     </section>
-    <div class="exchange" aria-label="公開試用"><strong>公開試用</strong><p>操作存在這個瀏覽器。範例工作表供檢視。</p><div class="actions"><a href="../../?page=stats">Google 帳號學習統計</a><a href="https://docs.google.com/spreadsheets/d/1Uw-nYKb-_M08hxJ0aiJEp2-IJTFrvYtqbNwNFgSlvkg/edit?gid=0#gid=0" target="_blank" rel="noopener">公開 Google 試算表 ↗</a></div></div>
+    <section class="exchange" aria-labelledby="trial-title"><h2 id="trial-title">試用版</h2><p>這頁的紀錄只存在這個瀏覽器。想把練習紀錄存進自己的 Google 試算表，請用 Google 帳號登入。</p><div class="actions"><a class="app-link" href="https://script.google.com/macros/s/AKfycbyMISAzVr3maa-KO_BSEA2SY-o_Vzy0XRlFpg2V7XTQD7Ftjj6SeQ38mHabj5WBOcCJ0w/exec" target="_blank" rel="noopener">用 Google 帳號登入 ↗</a><a class="app-link" href="https://docs.google.com/spreadsheets/d/1Uw-nYKb-_M08hxJ0aiJEp2-IJTFrvYtqbNwNFgSlvkg/edit?gid=0#gid=0" target="_blank" rel="noopener">看範例試算表 ↗</a></div></section>
+    <section class="exchange" id="account-box" aria-labelledby="account-title" hidden>
+      <h2 id="account-title">我的 Google 試算表</h2>
+      <p id="account-email"></p>
+      <div class="actions"><a class="app-link" id="account-sheet" href="#" target="_blank" rel="noopener">開啟我的試算表 ↗</a></div>
+    </section>
     <section class="exchange" id="app-history" aria-labelledby="all-history-title">
       <h2 id="all-history-title">完整 App 已學單字 <span id="all-history-count"></span></h2>
       <p>在完整版的「學習紀錄」匯出已學單字，再把檔案匯入這裡。</p>
@@ -255,7 +260,19 @@ async function rpc(action, input = null) {
     error.code = result.code;
     throw error;
   }
+  showAccount(result.account);
   return result;
+}
+
+// 顯示目前登入的 Google 帳號，以及這個帳號專屬試算表的連結。
+function showAccount(account) {
+  const box = $('account-box');
+  if (!box || !account || !account.sheetUrl) return;
+  $('account-email').textContent = account.email
+    ? '目前登入：' + account.email + '。紀錄只存在這個帳號的試算表。'
+    : '紀錄只存在你目前登入帳號的試算表。';
+  $('account-sheet').href = account.sheetUrl;
+  box.hidden = false;
 }
 
 function setNotice(message, problem = false) {
@@ -521,7 +538,7 @@ $('new-word').hidden = !catalog;
 $('count-unrated').parentElement.hidden = !catalog;
 $('score-filter').querySelector('[value="new"]').hidden = !catalog;
 if (catalog) {
-  document.title = '單字庫｜背單字程式';
+  document.title = '單字庫｜背單字的東西';
   $('dashboard-title').textContent = '單字庫';
   $('list-heading').firstChild.textContent = '單字列表 ';
   $('score-filter').querySelector('[value="all"]').textContent = '全部單字';
