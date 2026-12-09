@@ -48,7 +48,8 @@
 const WORD_HEADERS = ['ID', 'English', '中文', '詞性', '更新時間', '版本'];
 const SCORE_TAB = 'Familiarity';
 const HISTORY_TAB = 'AppHistory';
-const HISTORY_HEADERS = ['英文', '中文', '教材', '作答次數', '答對次數', '最近學習'];
+const HISTORY_HEADERS = ['英文', '中文', '教材', '作答次數', '答對次數', '熟悉度', '最近學習'];
+const OLD_HISTORY_HEADERS = ['英文', '中文', '教材', '作答次數', '答對次數', '最近學習'];
 const SCORE_HEADERS = ['單字 ID', '熟悉度', '練習次數', '評分時間', '評分版本'];
 const EXAMPLES = [
   ['adapt', '適應', 'v.'],
@@ -389,14 +390,22 @@ function checkPracticeAnswer_(answer, term, previous) {
 
 function readAppHistory_(sheet) {
   if (!sheet || sheet.getLastRow() === 0) return [];
-  const values = sheet.getRange(1, 1, sheet.getLastRow(), HISTORY_HEADERS.length).getValues();
-  if (values[0].some((value, i) => value !== HISTORY_HEADERS[i])) {
+  const width = Math.min(sheet.getLastColumn(), HISTORY_HEADERS.length);
+  const values = sheet.getRange(1, 1, sheet.getLastRow(), width).getValues();
+  const same = headers => headers.length === values[0].length &&
+    values[0].every((value, i) => value === headers[i]);
+  // 舊版工作表沒有熟悉度欄，照樣讀得到，下次匯入時改成新欄位
+  const old = same(OLD_HISTORY_HEADERS);
+  if (!old && !same(HISTORY_HEADERS)) {
     throw new WordAppError('FORMAT', 'AppHistory 工作表的欄名不符。');
   }
   return values.slice(1)
     .filter(row => typeof row[0] === 'string' && row[0].trim())
-    .map(([term, definition, sources, attempts, correct, lastAt]) =>
-      ({term, definition, sources, attempts, correct, lastAt:timeOf_(lastAt)}));
+    .map(row => {
+      const [term, definition, sources, attempts, correct] = row;
+      const score = old ? 0 : Number(row[5]) || 0;
+      return {term, definition, sources, attempts, correct, score, lastAt:timeOf_(row[old ? 5 : 6])};
+    });
 }
 
 // 試算表裡存成日期給人看；程式內部用毫秒比較先後
@@ -420,6 +429,7 @@ function importAppHistory_(book, history, input) {
         entry.sources.some(source => typeof source !== 'string') ||
         !Number.isSafeInteger(entry.attempts) || entry.attempts < 0 ||
         !Number.isSafeInteger(entry.correct) || entry.correct < 0 || entry.correct > entry.attempts ||
+        (entry.score !== undefined && (!Number.isInteger(entry.score) || entry.score < 0 || entry.score > 5)) ||
         !Number.isSafeInteger(entry.lastAt) || entry.lastAt <= 0 || entry.lastAt > 8640000000000000) {
       throw new WordAppError('INPUT', '學習紀錄中有一筆無法讀取。請重新從完整 App 匯出。');
     }
@@ -429,15 +439,18 @@ function importAppHistory_(book, history, input) {
       merged.set(id, {
         term:entry.term.trim(), definition:entry.definition.trim().slice(0,600),
         sources:entry.sources.join('、').slice(0,800), attempts:entry.attempts,
-        correct:entry.correct, lastAt:entry.lastAt
+        correct:entry.correct, score:entry.score || 0, lastAt:entry.lastAt
       });
     }
   }
   const sheet = book.getSheetByName(HISTORY_TAB) || book.insertSheet(HISTORY_TAB);
   const rows = [...merged.values()].map(item =>
     [asText(item.term), asText(String(item.definition)), asText(String(item.sources)),
-     item.attempts, item.correct, new Date(item.lastAt)]);
+     item.attempts, item.correct, item.score || '', new Date(item.lastAt)]);
   const capacity = sheet.getMaxRows();
+  if (sheet.getMaxColumns() < HISTORY_HEADERS.length) {
+    sheet.insertColumnsAfter(sheet.getMaxColumns(), HISTORY_HEADERS.length - sheet.getMaxColumns());
+  }
   if (rows.length + 1 > capacity) sheet.insertRowsAfter(capacity, rows.length + 1 - capacity);
   sheet.getRange(1,1,rows.length+1,HISTORY_HEADERS.length).setValues([HISTORY_HEADERS,...rows]);
   sheet.setFrozenRows(1);

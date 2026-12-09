@@ -183,12 +183,12 @@ select { color: var(--text); background: var(--panel); border: 1px solid var(--l
       <label for="import-history-search">搜尋完整版紀錄</label>
       <input id="import-history-search" type="search" placeholder="英文、中文或教材">
       <div class="history-table" role="region" aria-labelledby="all-history-title" tabindex="0" hidden>
-        <table><thead><tr><th scope="col">單字</th><th scope="col">中文</th><th scope="col">教材</th><th scope="col">答對／作答</th></tr></thead>
+        <table><thead><tr><th scope="col">單字</th><th scope="col">中文</th><th scope="col">教材</th><th scope="col">答對／作答</th><th scope="col">熟悉度</th></tr></thead>
         <tbody id="history-body"></tbody></table>
       </div>
       <div class="actions"><button id="history-back" hidden>上一頁</button><span id="history-page"></span><button id="history-more" hidden>下一頁</button></div>
     </section>
-    <h2 id="practice-history-title">課程版作答紀錄</h2>
+    <h2 id="practice-history-title">試算表版作答紀錄</h2>
     <dl class="summary-strip" aria-label="試算表單字卡統計">
       <div><dt>不熟 1～2 分</dt><dd id="count-weak">—</dd></div>
       <div><dt>還在熟悉 3 分</dt><dd id="count-learning">—</dd></div>
@@ -483,7 +483,7 @@ function startHistory() {
       const header = make('th', item.term);
       header.scope = 'row';
       row.append(header, make('td', item.definition), make('td', item.sources),
-        make('td', item.correct + '／' + item.attempts));
+        make('td', item.correct + '／' + item.attempts), make('td', item.score ? item.score + ' 分' : '—'));
       body.append(row);
     }
   }

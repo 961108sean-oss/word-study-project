@@ -248,11 +248,14 @@ const learnedHistory = (() => {
       const card = event.term ? event : cardIndexes.get(cards)?.get(event.card);
       if (typeof card?.term !== 'string' || !card.term.trim()) continue;
       const key = card.term.trim().replace(/\s+/g,' ').toLowerCase();
-      const item = entries.get(key) || {key, attempts:0, correct:0, streak:0, lastAt:0, sources:new Set()};
+      const item = entries.get(key) || {key, attempts:0, correct:0, streak:0, score:0, lastAt:0, sources:new Set()};
       if (event.kind === 'review') {
         item.attempts++;
         if (event.correct) item.correct++;
         item.streak = event.correct ? item.streak + 1 : 0;
+        // 單字卡、學習、測驗、限時挑戰都算一次作答，熟悉度規則和試算表版相同（1～5 分）
+        item.score = event.correct ? (item.score ? Math.min(5, item.score + 1) : 3)
+          : (item.score && item.score <= 2 ? 1 : 2);
       }
       const title = event.title || original?.title;
       if (typeof title === 'string' && title) item.sources.add(title);
@@ -271,8 +274,8 @@ const learnedHistory = (() => {
   function download(items) {
     const payload = {
       format:'wordstudy-history-v1',
-      words:items.map(({term,definition,lastAt,sources,attempts,correct}) => ({
-        term,definition,lastAt,sources,attempts,correct
+      words:items.map(({term,definition,lastAt,sources,attempts,correct,score}) => ({
+        term,definition,lastAt,sources,attempts,correct,score
       }))
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload)], {type:'application/json'}));
