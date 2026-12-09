@@ -19,6 +19,9 @@ function doGet(event) {
   const titles = {Study: '單字交換', Practice: '單字卡練習', Library: '學習統計'};
   const template = HtmlService.createTemplateFromFile(page);
   template.baseUrl = ScriptApp.getService().getUrl();
+  template.switchUrl = 'https://accounts.google.com/AccountChooser?continue=' + encodeURIComponent(template.baseUrl);
+  template.logoutUrl = 'https://www.google.com/accounts/Logout?continue=' +
+    encodeURIComponent('https://appengine.google.com/_ah/logout?continue=' + template.baseUrl);
   template.preview = false;
   template.weakMode = params.mode === 'weak';
   template.catalogMode = params.view === 'words';

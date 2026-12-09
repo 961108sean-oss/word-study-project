@@ -164,7 +164,12 @@ select { color: var(--text); background: var(--panel); border: 1px solid var(--l
     <section class="exchange" id="account-box" aria-labelledby="account-title" hidden>
       <h2 id="account-title">我的 Google 試算表</h2>
       <p id="account-email"></p>
-      <div class="actions"><a class="app-link" id="account-sheet" href="#" target="_blank" rel="noopener">開啟我的試算表 ↗</a></div>
+      <div class="actions">
+        <a class="app-link" id="account-sheet" href="#" target="_blank" rel="noopener">開啟我的試算表 ↗</a>
+        <a class="app-link" href="https://script.google.com/macros/s/AKfycbyMISAzVr3maa-KO_BSEA2SY-o_Vzy0XRlFpg2V7XTQD7Ftjj6SeQ38mHabj5WBOcCJ0w/exec" target="_top">切換帳號</a>
+        <a class="app-link" href="https://script.google.com/macros/s/AKfycbyMISAzVr3maa-KO_BSEA2SY-o_Vzy0XRlFpg2V7XTQD7Ftjj6SeQ38mHabj5WBOcCJ0w/exec" target="_top">登出</a>
+      </div>
+      <p class="exchange-status">登出會登出這個瀏覽器的 Google 帳號，之後重開這頁會請你重新登入。</p>
     </section>
     <section class="exchange" id="app-history" aria-labelledby="all-history-title">
       <h2 id="all-history-title">完整 App 已學單字 <span id="all-history-count"></span></h2>
