@@ -5,6 +5,7 @@ const HISTORY_TAB = 'AppHistory';
 const HISTORY_HEADERS = ['英文', '中文', '教材', '作答次數', '答對次數', '熟悉度', '最近學習'];
 const OLD_HISTORY_HEADERS = ['英文', '中文', '教材', '作答次數', '答對次數', '最近學習'];
 const SCORE_HEADERS = ['單字 ID', '熟悉度', '練習次數', '評分時間', '評分版本'];
+// 舊版預設的範例單字。現在試算表只放自己匯入或新增的字，舊試算表裡沒改過的範例字會自動移除。
 const EXAMPLES = [
   ['adapt', '適應', 'v.'],
   ['curious', '好奇的', 'adj.'],
@@ -42,9 +43,7 @@ const BOOK_KEY = 'WORD_SHEET_ID';
 function prepareWordSheet_(book) {
   const sheet = book.getSheetByName(TAB_NAME) || book.insertSheet(TAB_NAME);
   if (!sheet.getLastRow()) {
-    const rows = EXAMPLES.map(([term, definition, pos]) =>
-      new WordCard(Utilities.getUuid(), term, definition, pos, new Date().toISOString(), 1).toRow());
-    sheet.getRange(1, 1, rows.length + 1, WORD_HEADERS.length).setValues([WORD_HEADERS, ...rows]);
+    sheet.getRange(1, 1, 1, WORD_HEADERS.length).setValues([WORD_HEADERS]);
     sheet.setFrozenRows(1);
   } else {
     new SheetWordRepository(sheet).assertHeader();
@@ -224,6 +223,19 @@ class FamiliarityRepository {
     else this.sheet.appendRow(values);
   }
 
+  appendMany(rows) {
+    if (!rows.length) return;
+    if (!this.sheet) this.sheet = this.book.insertSheet(SCORE_TAB);
+    if (!this.sheet.getLastRow()) {
+      this.sheet.appendRow(SCORE_HEADERS);
+      this.sheet.setFrozenRows(1);
+    }
+    const start = this.sheet.getLastRow() + 1;
+    const capacity = this.sheet.getMaxRows();
+    if (start + rows.length - 1 > capacity) this.sheet.insertRowsAfter(capacity, start + rows.length - 1 - capacity);
+    this.sheet.getRange(start, 1, rows.length, SCORE_HEADERS.length).setValues(rows);
+  }
+
   reset(existing) {
     if (existing) this.sheet.deleteRow(existing.row);
   }
@@ -328,7 +340,26 @@ function getRepository_() {
   if (!sheet) throw new WordAppError('FORMAT', '找不到 Words 工作表。');
   const repository = new SheetWordRepository(sheet);
   repository.assertHeader();
+  removeExamples_(book, repository);
   return {book, repository};
+}
+
+// 每份試算表只做一次：刪掉沒改過的範例字和它們的熟悉度
+function removeExamples_(book, repository) {
+  const props = PropertiesService.getUserProperties();
+  const flag = 'EXAMPLES_REMOVED_' + book.getId();
+  if (props.getProperty(flag)) return;
+  const examples = new Set(EXAMPLES.map(row => JSON.stringify(row)));
+  const targets = repository.list().filter(({card}) =>
+    card.revision === 1 && examples.has(JSON.stringify([card.term, card.definition, card.pos])));
+  const scores = new FamiliarityRepository(book);
+  const ratings = scores.list();
+  const ratingRows = targets.map(({card}) => ratings.get(card.id)).filter(Boolean)
+    .sort((a, b) => b.row - a.row);
+  ratingRows.forEach(rating => scores.reset(rating));
+  targets.sort((a, b) => b.rowNumber - a.rowNumber).forEach(({rowNumber}) => repository.remove(rowNumber));
+  if (targets.length) SpreadsheetApp.flush();
+  props.setProperty(flag, '1');
 }
 
 function checkPracticeAnswer_(answer, term, previous) {
@@ -408,8 +439,44 @@ function importAppHistory_(book, history, input) {
   if (rows.length + 1 > capacity) sheet.insertRowsAfter(capacity, rows.length + 1 - capacity);
   sheet.getRange(1,1,rows.length+1,HISTORY_HEADERS.length).setValues([HISTORY_HEADERS,...rows]);
   sheet.setFrozenRows(1);
+  addHistoryWords_(book, input.words);
   SpreadsheetApp.flush();
   return [...merged.values()];
+}
+
+// 匯入的字同時加進 Words，才能在單字卡練習；本體的熟悉度當成起始分數（已有評分的不覆蓋）
+function addHistoryWords_(book, entries) {
+  const repository = new SheetWordRepository(book.getSheetByName(TAB_NAME));
+  const key = value => value.trim().toLowerCase().replace(/\s+/g, ' ');
+  const known = new Map(repository.list().map(({card}) => [key(card.term), card.id]));
+  const clip = (value, max) => {
+    const text = String(value).trim().replace(/^[=+\-@]+/, '');
+    return text.length > max ? text.slice(0, max - 1) + '…' : text;
+  };
+  const at = new Date().toISOString();
+  const pending = [];
+  const seeds = [];
+  for (const entry of entries) {
+    const id = key(entry.term);
+    let cardId = known.get(id);
+    if (!cardId) {
+      const term = clip(entry.term, 80);
+      const definition = clip(entry.definition, 160);
+      if (!term || !definition) continue;
+      const card = new WordCard(Utilities.getUuid(), term, definition, '', at, 1);
+      pending.push(card);
+      known.set(id, card.id);
+      cardId = card.id;
+    }
+    if (Number.isInteger(entry.score) && entry.score >= 1) seeds.push([cardId, entry]);
+  }
+  repository.appendMany(pending);
+  if (!seeds.length) return;
+  const scores = new FamiliarityRepository(book);
+  const ratings = scores.list();
+  const rows = seeds.filter(([cardId]) => !ratings.has(cardId)).map(([cardId, entry]) =>
+    [cardId, entry.score, Math.max(1, entry.attempts), at, Utilities.getUuid()]);
+  scores.appendMany(rows);
 }
 
 // The course pages use this allowlisted RPC. Expected errors return plain data.

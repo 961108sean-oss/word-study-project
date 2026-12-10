@@ -230,7 +230,7 @@ function render() {
   $('practice-empty').hidden = !ready || !!word;
   $('practice-empty').textContent = scoreFilter.value === 'weak'
     ? '目前沒有 1～2 分的單字。可切換到「全部單字」練習。'
-    : scoreFilter.value === 'new' ? '這些單字都已練習過。' : '還沒有單字卡，請到學習統計新增。';
+    : scoreFilter.value === 'new' ? '這些單字都已練習過。' : '還沒有單字卡。到學習統計匯入本體的已學單字檔，或到單字庫新增。';
   $('reload').disabled = busy;
   scoreFilter.disabled = busy || !ready;
   $('previous-card').disabled = busy || deck.length < 2;

@@ -508,7 +508,8 @@ function startHistory() {
       history.sort((a,b) => b.lastAt-a.lastAt);
       page = 0;
       paint();
-      status.textContent = '已更新試算表，共 ' + history.length + ' 個已學單字。';
+      status.textContent = '已更新試算表，共 ' + history.length + ' 個已學單字，已加入單字卡練習。';
+      loadWords();
     } catch (error) {
       status.textContent = error.message || '讀取檔案失敗。';
     } finally {
