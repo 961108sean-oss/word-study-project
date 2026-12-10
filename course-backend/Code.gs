@@ -241,6 +241,22 @@ class FamiliarityRepository {
   }
 }
 
+// Words 工作表最右邊多一欄「熟悉度」給人看（程式判分只看 Familiarity）
+function syncWordScores_(book, ratings) {
+  const sheet = book.getSheetByName(TAB_NAME);
+  const rows = sheet.getLastRow();
+  if (!rows) return;
+  const column = WORD_HEADERS.length + 1;
+  if (sheet.getMaxColumns() < column) sheet.insertColumnsAfter(sheet.getMaxColumns(), column - sheet.getMaxColumns());
+  const ids = sheet.getRange(1, 1, rows, 1).getValues();
+  const current = sheet.getRange(1, column, rows, 1).getValues();
+  const next = ids.map(([id], index) => [index === 0 ? '熟悉度'
+    : id ? (ratings.has(id) ? ratings.get(id).score : '未評分') : '']);
+  if (next.some((row, index) => row[0] !== current[index][0])) {
+    sheet.getRange(1, column, rows, 1).setValues(next);
+  }
+}
+
 function ratedWords_(service, ratings) {
   return service.list().map(word => {
     const rating = ratings.get(word.id);
@@ -491,7 +507,12 @@ function runWordAction(action, input) {
     const account = accountInfo_(book);
     if (action === 'listHistory' || action === 'importHistory') {
       const history = readAppHistory_(book.getSheetByName(HISTORY_TAB));
-      return {ok:true, account, history:action === 'importHistory' ? importAppHistory_(book, history, input) : history};
+      const result = action === 'importHistory' ? importAppHistory_(book, history, input) : history;
+      if (action === 'importHistory') {
+        syncWordScores_(book, new FamiliarityRepository(book).list());
+        SpreadsheetApp.flush();
+      }
+      return {ok:true, account, history:result};
     }
     const service = new WordService(repository);
     const scores = new FamiliarityRepository(book);
@@ -523,6 +544,7 @@ function runWordAction(action, input) {
       SpreadsheetApp.flush();
       if (['delete', 'answer', 'resetRating'].includes(action)) ratings = scores.list();
     }
+    syncWordScores_(book, ratings);
     return {ok: true, account, words: ratedWords_(service, ratings), createdId, imported, practice};
   } catch (error) {
     if (error instanceof WordAppError) return {ok: false, code: error.code, message: error.message};
